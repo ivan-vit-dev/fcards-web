@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useRegisterForm } from "@/hooks/use-auth-forms";
+import { useLoginForm, useRegisterForm } from "@/hooks/use-auth-forms";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import { RolePicker } from "@/components/roles/RolePicker";
 
 export default function RegisterPage() {
   const { form, onSubmit, loading, consent, role } = useRegisterForm();
+  const { loginWithGoogle, loading: googleLoading } = useLoginForm();
   const locale = (useParams()?.locale as string) ?? "cs";
   const {
     register,
@@ -25,6 +27,22 @@ export default function RegisterPage() {
         <p className="text-muted-foreground text-sm mt-1">
           Začněte sbírat své fotbalové kartičky
         </p>
+      </div>
+
+      {/* Google sign-up: the account is created on first sign-in; role and consents are then
+          asked by ConsentGate. */}
+      <Button variant="outline" className="w-full gap-2" onClick={loginWithGoogle} disabled={loading || googleLoading} type="button">
+        <GoogleIcon className="h-4 w-4" />
+        Registrovat se přes Google
+      </Button>
+
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-2 text-muted-foreground">nebo e-mailem</span>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

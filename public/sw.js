@@ -4,7 +4,8 @@
 // IMPORTANT: Replace __FIREBASE_CONFIG__ values with your actual Firebase project config
 // before deploying to production.
 
-const CACHE_NAME = "fkarticky-v1";
+// Bump on every change of this file: activate() deletes caches with other names.
+const CACHE_NAME = "fkarticky-v2";
 
 // Static assets to pre-cache on install
 const PRECACHE_URLS = [
@@ -43,14 +44,15 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET, cross-origin, and Firebase/API requests
+  // Only our own GET requests. Everything cross-origin (Google sign-in helper on
+  // apis.google.com, fonts, Firebase, Storage images…) must go straight to the network: if
+  // this worker re-fetched it, the page's CSP connect-src (which also applies to the worker)
+  // would block it — that broke Google sign-in once the worker was registered for everyone.
   if (
     request.method !== "GET" ||
-    !url.origin === self.location.origin ||
+    url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||
-    url.hostname.includes("firebasestorage") ||
-    url.hostname.includes("googleapis") ||
-    url.hostname.includes("firebaseio")
+    url.pathname.startsWith("/__/")
   ) {
     return;
   }
