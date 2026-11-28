@@ -1,6 +1,4 @@
-import Link from "next/link";
 import {
-  ArrowRight,
   Check,
   HeartHandshake,
   Layers,
@@ -14,7 +12,7 @@ import {
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { LegalFooter } from "@/components/legal/LegalFooter";
 import { CardPreview } from "@/components/card/CardPreview";
-import { Button } from "@/components/ui/button";
+import { AuthCta } from "@/components/layout/AuthCta";
 import { FREE_MODE_AI_CREDITS, isPaidMode } from "@/lib/billing";
 import { getPreset } from "@/lib/cardDesign";
 import { TIER_LIMITS, TIER_PRICES_CZK, TIER_PRICES_YEARLY_CZK } from "@/lib/subscriptionEngine";
@@ -83,18 +81,7 @@ export default function LandingPage() {
               Sběratelské kartičky jako od profesionálních lig. S fotkou hráče, jeho týmem a čísly z jeho skutečných
               zápasů. Pro děti, rodiče, trenéry i kluby.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Link href="/cs/auth/register">
-                <Button size="lg" className="w-full sm:w-auto gap-2">
-                  Začít zdarma <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/cs/auth/login">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Přihlásit se
-                </Button>
-              </Link>
-            </div>
+            <AuthCta />
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-4 w-4 text-primary" />
               Soukromé, dokud rodič nerozhodne jinak. Bez reklam.
@@ -245,11 +232,7 @@ function PriceCard({
           </li>
         ))}
       </ul>
-      <Link href="/cs/auth/register" className="block">
-        <Button className="w-full" variant={highlight ? "default" : "outline"}>
-          {cta}
-        </Button>
-      </Link>
+      <AuthCta variant="single" label={cta} highlight={highlight} />
     </div>
   );
 }

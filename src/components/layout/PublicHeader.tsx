@@ -10,7 +10,7 @@ import { useAuthStore } from "@/store/authStore";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export function PublicHeader() {
-  const { user } = useAuthStore();
+  const { user, loading } = useAuthStore();
   const { theme, setTheme } = useTheme();
   const params = useParams();
   const locale = (params?.locale as string) ?? "cs";
@@ -51,7 +51,10 @@ export function PublicHeader() {
 
           <InstallAppButton variant="header" />
 
-          {user ? (
+          {loading ? (
+            // Auth still loading: keep the space, show nothing (no "Přihlásit se" flash).
+            <span className="inline-block h-8 w-28" aria-hidden />
+          ) : user ? (
             <Link href={`/${locale}/dashboard`}>
               <Button size="sm">Přejít do aplikace</Button>
             </Link>
@@ -81,12 +84,20 @@ export function PublicHeader() {
                 <Link href={`/${locale}#pricing`} className="hover:text-primary transition-colors">
                   Ceny
                 </Link>
-                <Link href={`/${locale}/auth/login`} className="hover:text-primary transition-colors">
-                  Přihlásit se
-                </Link>
-                <Link href={`/${locale}/auth/register`}>
-                  <Button size="sm" className="w-full">Začít zdarma</Button>
-                </Link>
+                {user ? (
+                  <Link href={`/${locale}/dashboard`}>
+                    <Button size="sm" className="w-full">Přejít do aplikace</Button>
+                  </Link>
+                ) : (
+                  <>
+                    <Link href={`/${locale}/auth/login`} className="hover:text-primary transition-colors">
+                      Přihlásit se
+                    </Link>
+                    <Link href={`/${locale}/auth/register`}>
+                      <Button size="sm" className="w-full">Začít zdarma</Button>
+                    </Link>
+                  </>
+                )}
               </nav>
             </SheetContent>
           </Sheet>
