@@ -242,9 +242,9 @@ function Pack({ color, season }: { color: string; season?: string }) {
       <div className="absolute inset-x-0 top-[6%] h-px bg-white/40" />
       <div className="absolute inset-x-0 bottom-[6%] h-px bg-white/40" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
-        <span className="text-6xl drop-shadow-lg" aria-hidden>
-          ⚽
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon.svg" alt="" className="h-20 w-20 rounded-2xl drop-shadow-lg" aria-hidden />
+
         <p className="font-display font-bold text-xl tracking-[0.2em] text-center leading-tight drop-shadow">
           FOTBALOVÉ
           <br />

@@ -140,18 +140,18 @@ function OptionGrid({
           disabled={busy}
           onClick={() => onPick(o)}
           className={cn(
-            "relative flex flex-col items-center gap-1 rounded-xl border p-2.5 text-center transition-colors",
+            "group relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors",
             "border-border hover:border-primary/50 hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed",
             running === o.id && "border-primary bg-primary/10 opacity-100"
           )}
         >
-          {running === o.id ? (
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          ) : (
-            <span className="text-2xl leading-none" aria-hidden>
-              {o.emoji}
-            </span>
-          )}
+          <span className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center text-muted-foreground transition-colors group-hover:text-primary">
+            {running === o.id ? (
+              <Loader2 className="h-[18px] w-[18px] animate-spin text-primary" />
+            ) : (
+              <o.icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+            )}
+          </span>
           <span className="text-[11px] leading-tight">{o.label}</span>
           {!o.premium && (
             <span className="absolute top-1 right-1 text-[8px] font-semibold text-emerald-600 dark:text-emerald-400">

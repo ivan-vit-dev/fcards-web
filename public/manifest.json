@@ -6,8 +6,8 @@
   "start_url": "/cs",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#854d0e",
-  "background_color": "#09090b",
+  "theme_color": "#11131a",
+  "background_color": "#07080c",
   "lang": "cs",
   "categories": ["sports", "games", "kids"],
   "icons": [

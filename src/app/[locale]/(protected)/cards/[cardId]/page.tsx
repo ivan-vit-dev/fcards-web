@@ -162,7 +162,7 @@ export default function CardDetailPage() {
         toast.success("Odkaz zkopírován!");
       }
       if (!card.isPublic) {
-        toast("Kartička je soukromá — odkaz začne fungovat až ji zveřejníte.", { icon: "🔒" });
+        toast("Kartička je soukromá — odkaz začne fungovat až ji zveřejníte.", { icon: <Lock className="h-4 w-4 text-muted-foreground" /> });
       }
     } catch (err) {
       if ((err as { name?: string }).name !== "AbortError") {

@@ -3,34 +3,35 @@
 // owner), so picking a role grants nothing by itself. Users pick it themselves; superAdmin is
 // assigned only by an admin (firestore.rules → isSelfRole).
 
+import { Building2, ClipboardList, HeartHandshake, Volleyball, type LucideIcon } from "lucide-react";
 import type { SelfRole, UserRole } from "@/types";
 
 export interface RoleInfo {
   nameCs: string;
   descriptionCs: string;
-  emoji: string;
+  icon: LucideIcon;
 }
 
 export const ROLE_INFO: Record<SelfRole, RoleInfo> = {
   player: {
     nameCs: "Hráč",
     descriptionCs: "Tvořím kartičky sobě: svůj profil, zápasy a sbírku.",
-    emoji: "⚽",
+    icon: Volleyball,
   },
   parent: {
     nameCs: "Rodič",
     descriptionCs: "Mám dítě v týmu. Připojím se k němu přes pozvánku od trenéra, nebo mu kartičky tvořím sám.",
-    emoji: "👪",
+    icon: HeartHandshake,
   },
   coach: {
     nameCs: "Trenér",
     descriptionCs: "Vedu tým: soupiska, zápasy, statistiky a kartičky pro celý tým. Zvu rodiče.",
-    emoji: "📋",
+    icon: ClipboardList,
   },
   clubAdmin: {
     nameCs: "Klub",
     descriptionCs: "Spravuji klub s více týmy: zvu trenéry, mám přehled o všech týmech, logo a barvy klubu.",
-    emoji: "🏟️",
+    icon: Building2,
   },
 };
 

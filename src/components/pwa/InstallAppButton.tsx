@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * possible; `variant="card"` (Settings) always explains the state, including browsers that
  * can't install apps.
  */
-export function InstallAppButton({ variant = "nav", className }: { variant?: "nav" | "card"; className?: string }) {
+export function InstallAppButton({ variant = "nav", className }: { variant?: "nav" | "card" | "header"; className?: string }) {
   const { state, install } = useInstall();
   const [help, setHelp] = useState(false);
 
@@ -61,6 +61,17 @@ export function InstallAppButton({ variant = "nav", className }: { variant?: "na
       </DialogContent>
     </Dialog>
   );
+
+  if (variant === "header") {
+    // Public header: only when one click installs it.
+    if (state.kind !== "available") return null;
+    return (
+      <Button variant="outline" size="sm" onClick={onClick} className={cn("gap-1.5 hidden sm:inline-flex", className)}>
+        <Download className="h-3.5 w-3.5" />
+        Nainstalovat
+      </Button>
+    );
+  }
 
   if (variant === "nav") {
     // In the menu only when it actually works with one click (or on iPhone, where it's the way to get push).

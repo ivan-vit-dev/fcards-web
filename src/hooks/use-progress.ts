@@ -2,7 +2,9 @@
 
 import { useCallback } from "react";
 import { httpsCallable } from "firebase/functions";
+import { createElement } from "react";
 import toast from "react-hot-toast";
+import { Star, Trophy } from "lucide-react";
 import { functions } from "@/lib/firebase";
 import { useAuthStore } from "@/store/authStore";
 
@@ -26,12 +28,12 @@ export function useSyncProgress() {
 
       for (const a of data.newAchievements) {
         toast.success(`Nový úspěch: ${a.nameCs} (+${a.xpReward} XP)`, {
-          icon: "🏆",
+          icon: createElement(Trophy, { className: "h-4 w-4 text-primary" }),
           duration: 5000,
         });
       }
       if (data.leveledUp) {
-        toast.success(`Postup na úroveň ${data.level}!`, { icon: "⭐", duration: 5000 });
+        toast.success(`Postup na úroveň ${data.level}!`, { icon: createElement(Star, { className: "h-4 w-4 text-primary" }), duration: 5000 });
       }
       return data;
     } catch (err) {

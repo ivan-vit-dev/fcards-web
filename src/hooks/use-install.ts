@@ -25,6 +25,16 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 if (typeof window !== "undefined") {
+  // The inline script in [locale]/layout.tsx catches the event before this module loads.
+  const w = window as Window & { __fkInstallPrompt?: InstallPromptEvent };
+  const take = () => {
+    if (w.__fkInstallPrompt) {
+      deferred = w.__fkInstallPrompt;
+      emit();
+    }
+  };
+  take();
+  window.addEventListener("fk-installprompt", take);
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // keep it for our button instead of the browser's mini-infobar
     deferred = e as InstallPromptEvent;
@@ -67,6 +77,7 @@ export function useInstall() {
     if (!deferred) return false;
     const event = deferred;
     deferred = null; // the event can be used only once
+    (window as Window & { __fkInstallPrompt?: InstallPromptEvent }).__fkInstallPrompt = undefined;
     await event.prompt();
     const { outcome } = await event.userChoice;
     emit();

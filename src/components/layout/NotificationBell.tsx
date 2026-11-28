@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Settings2 } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  CreditCard,
+  HeartHandshake,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cs } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,14 +20,14 @@ import { getNotifications, markNotificationsRead } from "@/lib/firebaseServices"
 import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types";
 
-const ICON: Record<AppNotification["type"], string> = {
-  childCard: "🃏",
-  guardianJoined: "👪",
-  consentChanged: "🛡️",
-  clubJoined: "🏟️",
-  aiDone: "✨",
-  moderation: "⚠️",
-  test: "🔔",
+const ICON: Record<AppNotification["type"], LucideIcon> = {
+  childCard: CreditCard,
+  guardianJoined: HeartHandshake,
+  consentChanged: ShieldCheck,
+  clubJoined: Building2,
+  aiDone: Sparkles,
+  moderation: TriangleAlert,
+  test: Bell,
 };
 
 /**
@@ -101,9 +111,14 @@ export function NotificationBell({ uid, locale }: { uid: string; locale: string 
                   !n.read && "bg-primary/5"
                 )}
               >
-                <span className="text-lg leading-none mt-0.5" aria-hidden>
-                  {ICON[n.type] ?? "🔔"}
-                </span>
+                {(() => {
+                  const Icon = ICON[n.type] ?? Bell;
+                  return (
+                    <span className="h-8 w-8 shrink-0 rounded-lg bg-muted flex items-center justify-center text-primary" aria-hidden>
+                      <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    </span>
+                  );
+                })()}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{n.title}</span>
                   <span className="block text-xs text-muted-foreground line-clamp-2">{n.body}</span>

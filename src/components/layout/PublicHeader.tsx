@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Moon, Sun, CreditCard, Menu } from "lucide-react";
+import { Moon, Sun, Menu } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuthStore } from "@/store/authStore";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export function PublicHeader() {
   const { user } = useAuthStore();
@@ -19,11 +20,10 @@ export function PublicHeader() {
       <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
         {/* Brand */}
         <Link href={`/${locale}`} className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg gradient-brand flex items-center justify-center">
-            <CreditCard className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-display font-bold text-base gradient-text hidden sm:block">
-            Fotbalové Kartičky
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon.svg" alt="" className="h-9 w-9 rounded-xl" />
+          <span className="font-display text-lg tracking-wide hidden sm:block">
+            Fotbalové <span className="gradient-text">Kartičky</span>
           </span>
         </Link>
 
@@ -48,6 +48,8 @@ export function PublicHeader() {
             <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
             <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
           </Button>
+
+          <InstallAppButton variant="header" />
 
           {user ? (
             <Link href={`/${locale}/dashboard`}>

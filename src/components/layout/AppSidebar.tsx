@@ -56,9 +56,8 @@ export function AppSidebar() {
       {/* Brand */}
       <div className="px-4 py-5 border-b border-sidebar-border">
         <Link href={`/${locale}/dashboard`} className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg gradient-brand flex items-center justify-center">
-            <CreditCard className="h-4 w-4 text-primary-foreground" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon.svg" alt="" className="h-9 w-9 rounded-xl shadow-sm" />
           <span className="font-display font-bold text-sm leading-tight text-sidebar-foreground">
             Fotbalové<br />Kartičky
           </span>
@@ -77,7 +76,7 @@ export function AppSidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 active
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  ? "relative bg-sidebar-accent text-sidebar-accent-foreground [&>svg]:text-primary before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-primary"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
@@ -97,7 +96,7 @@ export function AppSidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 pathname.startsWith(`/${locale}/settings/club`)
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  ? "relative bg-sidebar-accent text-sidebar-accent-foreground [&>svg]:text-primary before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-primary"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
@@ -111,7 +110,7 @@ export function AppSidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 pathname.startsWith(`/${locale}/admin`)
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  ? "relative bg-sidebar-accent text-sidebar-accent-foreground [&>svg]:text-primary before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-primary"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >

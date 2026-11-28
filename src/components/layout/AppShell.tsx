@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!hasAcceptedTerms(user)) return <ConsentGate />;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden app-ambient">
       <AppSidebar />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <AppTopbar />

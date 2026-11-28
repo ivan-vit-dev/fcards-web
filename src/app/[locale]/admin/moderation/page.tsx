@@ -160,7 +160,7 @@ export default function ModerationPage() {
           <Skeleton className="h-40 w-full rounded-xl" />
         ) : queue.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Nic k prověření. 🎉
+            Nic k prověření.
           </p>
         ) : (
           <div className="space-y-3">

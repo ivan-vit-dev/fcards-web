@@ -32,8 +32,8 @@ export function useShare({ card, locale = "cs", playerName, captureNode }: UseSh
   const [sharing, setSharing] = useState(false);
   const shareUrl = getCardShareUrl(card.shareSlug, locale);
   const shareText = playerName
-    ? `Podívejte se na mou fotbalovou kartičku hráče ${playerName}! 🎴⚽`
-    : "Podívejte se na mou fotbalovou kartičku! 🎴⚽";
+    ? `Podívejte se na mou fotbalovou kartičku hráče ${playerName}!`
+    : "Podívejte se na mou fotbalovou kartičku!";
 
   const trackAndShare = useCallback(async () => {
     await incrementShareCount(card.id).catch(() => {});

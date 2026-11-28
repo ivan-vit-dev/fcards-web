@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { removeDeviceToken, saveDeviceToken } from "@/lib/firebaseServices";
+import { createElement } from "react";
 import toast from "react-hot-toast";
+import { Bell } from "lucide-react";
 
 // Web push via Firebase Cloud Messaging. Each device registers its own token in
 // users/{uid}/fcmTokens/{token}; the token of this browser is remembered in localStorage so it
@@ -61,7 +63,7 @@ async function registerDevice(uid: string): Promise<string | null> {
     foregroundWired = true;
     onMessage(messaging, (payload) => {
       const { title, body } = payload.notification ?? {};
-      toast(body ? `${title ?? ""}\n${body}` : title ?? "Nová notifikace", { icon: "🔔", duration: 6000 });
+      toast(body ? `${title ?? ""}\n${body}` : title ?? "Nová notifikace", { icon: createElement(Bell, { className: "h-4 w-4 text-primary" }), duration: 6000 });
       window.dispatchEvent(new Event("fk-notification"));
     });
   }

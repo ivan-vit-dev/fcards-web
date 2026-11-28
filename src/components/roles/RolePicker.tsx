@@ -29,8 +29,14 @@ export function RolePicker({ value, onChange, compact }: RolePickerProps) {
               active ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
             )}
           >
-            <span className="text-xl leading-none" aria-hidden>
-              {info.emoji}
+            <span
+              className={cn(
+                "h-8 w-8 shrink-0 rounded-lg flex items-center justify-center transition-colors",
+                active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              )}
+              aria-hidden
+            >
+              <info.icon className="h-4 w-4" strokeWidth={1.75} />
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold">{info.nameCs}</span>

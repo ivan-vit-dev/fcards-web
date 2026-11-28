@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   },
   other: {
     "mobile-web-app-capable": "yes",
-    "msapplication-TileColor": "#854d0e",
+    "msapplication-TileColor": "#11131a",
   },
 };
 
@@ -67,6 +67,16 @@ export default async function LocaleLayout({
       className={`${inter.variable} ${oswald.variable} ${greatVibes.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* The browser fires beforeinstallprompt early — often before the app's JS has loaded.
+            Catch it here and hand it to use-install.ts (window.__fkInstallPrompt + event). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__fkInstallPrompt=e;window.dispatchEvent(new Event('fk-installprompt'));});",
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider>
