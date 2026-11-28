@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 const navItems = [
   { href: "/dashboard", label: "Přehled", icon: LayoutDashboard },
@@ -122,7 +123,8 @@ export function AppSidebar() {
       )}
 
       {/* Logout */}
-      <div className="px-2 py-3 border-t border-sidebar-border">
+      <div className="px-2 py-3 border-t border-sidebar-border space-y-0.5">
+        <InstallAppButton />
         <button
           onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors w-full"

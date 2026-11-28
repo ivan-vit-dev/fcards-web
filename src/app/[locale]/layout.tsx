@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CookieConsent } from "@/components/legal/CookieConsent";
+import { PwaSetup } from "@/components/pwa/PwaSetup";
 import { routing } from "@/i18n/routing";
 import "@/app/globals.css";
 
@@ -71,6 +72,7 @@ export default async function LocaleLayout({
           <ThemeProvider>
             <AuthProvider>
               {children}
+              <PwaSetup />
               <CookieConsent />
               <Toaster
                 position="top-right"

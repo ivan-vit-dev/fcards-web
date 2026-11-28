@@ -6,6 +6,7 @@ import { useRouter, useParams } from "next/navigation";
 import { CreditCard, Building2, Shield, ChevronRight, Lock, Bell } from "lucide-react";
 import toast from "react-hot-toast";
 import { RolePicker } from "@/components/roles/RolePicker";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { updateUserDoc } from "@/lib/firebaseServices";
 import { canManageClub } from "@/lib/roles";
 import { SELF_ROLES, type SelfRole } from "@/types";
@@ -97,6 +98,7 @@ export default function SettingsPage() {
       )}
 
       <div className="space-y-2">
+        <InstallAppButton variant="card" />
         {items.map(({ icon: Icon, title, description, href }) => (
           <button
             key={href}
