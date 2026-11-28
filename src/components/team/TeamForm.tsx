@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -45,9 +47,20 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
   useEffect(() => {
     if (!uid) return;
     getMyClubs(uid)
-      .then(setClubs)
+      .then((list) => {
+        setClubs(list);
+        // New team: preselect the club from ?clubId= (club page → "Založit tým v klubu"),
+        // or the only club the user has.
+        if (!team) {
+          const wanted = new URLSearchParams(window.location.search).get("clubId");
+          const pick = list.find((c) => c.id === wanted) ?? (list.length === 1 ? list[0] : undefined);
+          if (pick) setClubId(pick.id);
+        }
+      })
       .catch((err) => console.warn("[TeamForm] clubs", err));
-  }, [uid]);
+  }, [uid, team]);
+  const role = useAuthStore((s) => s.user?.role);
+  const locale = (useParams()?.locale as string) ?? "cs";
   const clubSeasons = clubs.find((c) => c.id === clubId)?.seasons ?? [];
 
   const {
@@ -146,12 +159,28 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
         </FormField>
       </div>
 
+      {clubs.length === 0 && !team?.clubId && (role === "clubAdmin" || role === "coach") && (
+        <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
+          {role === "clubAdmin" ? (
+            <>
+              Tým může patřit pod klub. Klub nejdřív založte v{" "}
+              <Link href={`/${locale}/settings/club`} className="text-primary hover:underline">
+                Nastavení → Klub
+              </Link>
+              , pak ho tu vyberete.
+            </>
+          ) : (
+            "Patříte pod klub? Požádejte správce klubu o pozvánku pro trenéry – po připojení tu klub vyberete."
+          )}
+        </p>
+      )}
+
       {(clubs.length > 0 || team?.clubId) && (
         <FormField
           id="team-club"
           label="Klub"
           optional
-          hint="Tým uvidí v přehledu i správce klubu. Nabízí se kluby, kterých jste členem."
+          hint="Tým uvidí v přehledu i správce klubu. Nabízí se kluby, které vlastníte nebo kterých jste členem."
         >
           <select
             id="team-club"

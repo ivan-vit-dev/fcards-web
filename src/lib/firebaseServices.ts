@@ -71,11 +71,17 @@ export async function getClubTeams(clubId: string): Promise<Team[]> {
 
 /** Clubs the user owns or has joined as a coach — for the team's club picker. */
 export async function getMyClubs(uid: string): Promise<Club[]> {
-  const [owned, member] = await Promise.all([
+  // Independent: a failing "member of" query must not hide the clubs the user owns.
+  const results = await Promise.allSettled([
     getDocs(query(collection(db, "clubs"), where("ownerId", "==", uid))),
     getDocs(query(collection(db, "clubs"), where("memberIds", "array-contains", uid))),
   ]);
-  const all = [...owned.docs, ...member.docs].map((d) => ({ id: d.id, ...d.data() }) as Club);
+  const docs = results.flatMap((r) => {
+    if (r.status === "fulfilled") return r.value.docs;
+    console.warn("[getMyClubs]", r.reason);
+    return [];
+  });
+  const all = docs.map((d) => ({ id: d.id, ...d.data() }) as Club);
   return all.filter((c, i) => all.findIndex((x) => x.id === c.id) === i);
 }
 

@@ -137,6 +137,17 @@ export default function ClubSettingsPage() {
           </TabsList>
 
           <TabsContent value="teams" className="pt-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground max-w-md">
+                Hráči patří do týmů, týmy do klubu. Tým založíte sami, nebo ho do klubu zařadí pozvaný trenér.
+              </p>
+              <Link href={`/${locale}/teams/new?clubId=${club.id}`}>
+                <Button size="sm" className="gap-1.5">
+                  <Plus className="h-4 w-4" />
+                  Založit tým v klubu
+                </Button>
+              </Link>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-muted/50 rounded-xl p-4 text-center">
                 <Layers className="h-4 w-4 text-muted-foreground mx-auto mb-1" />
