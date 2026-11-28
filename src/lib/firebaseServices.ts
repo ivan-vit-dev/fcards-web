@@ -25,7 +25,10 @@ import { generateSlug } from "./utils";
 import { SEED_ACHIEVEMENTS, SEED_TEMPLATES } from "./seedData";
 import type {
   AgeConfirmation,
+  AppNotification,
   BillingInterval,
+  InviteInfo,
+  NotificationType,
   ContentReport,
   ReportReason,
   ReportTargetType,
@@ -58,6 +61,22 @@ export async function getUserDoc(uid: string): Promise<User | null> {
   const snap = await getDoc(doc(db, "users", uid));
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() } as User;
+}
+
+/** Teams of a club (readable by the club owner). */
+export async function getClubTeams(clubId: string): Promise<Team[]> {
+  const snap = await getDocs(query(collection(db, "teams"), where("clubId", "==", clubId)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Team);
+}
+
+/** Clubs the user owns or has joined as a coach — for the team's club picker. */
+export async function getMyClubs(uid: string): Promise<Club[]> {
+  const [owned, member] = await Promise.all([
+    getDocs(query(collection(db, "clubs"), where("ownerId", "==", uid))),
+    getDocs(query(collection(db, "clubs"), where("memberIds", "array-contains", uid))),
+  ]);
+  const all = [...owned.docs, ...member.docs].map((d) => ({ id: d.id, ...d.data() }) as Club);
+  return all.filter((c, i) => all.findIndex((x) => x.id === c.id) === i);
 }
 
 export async function createUserDoc(uid: string, data: Partial<User>): Promise<User> {
@@ -177,6 +196,98 @@ export async function getRecentPublicCards(count = 30): Promise<Card[]> {
 /** Server-side: deletes all of the user's data, files and the login itself. */
 export async function deleteMyAccount(): Promise<void> {
   await httpsCallable(functions, "deleteAccount", { timeout: 9 * 60 * 1000 })();
+}
+
+// ─── Notifications ──────────────────────────────────────────────────────────
+
+export async function getNotifications(uid: string, count = 30): Promise<AppNotification[]> {
+  const snap = await getDocs(
+    query(collection(db, "users", uid, "notifications"), orderBy("createdAt", "desc"), limit(count))
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as AppNotification);
+}
+
+export async function markNotificationsRead(uid: string, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const batch = writeBatch(db);
+  ids.forEach((id) => batch.update(doc(db, "users", uid, "notifications", id), { read: true }));
+  await batch.commit();
+}
+
+/** One doc per device; the token is the id so re-registering is idempotent. */
+export async function saveDeviceToken(uid: string, token: string): Promise<void> {
+  await setDoc(doc(db, "users", uid, "fcmTokens", token), {
+    createdAt: serverTimestamp(),
+    userAgent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 200) : "",
+  });
+}
+
+export async function removeDeviceToken(uid: string, token: string): Promise<void> {
+  await deleteDoc(doc(db, "users", uid, "fcmTokens", token));
+}
+
+export async function setNotificationPref(uid: string, type: NotificationType, on: boolean): Promise<void> {
+  await updateDoc(doc(db, "users", uid), { [`notificationPrefs.${type}`]: on, updatedAt: serverTimestamp() });
+}
+
+export async function sendTestNotification(): Promise<{ devices: number }> {
+  const { data } = await httpsCallable<object, { devices: number }>(functions, "sendTestNotification")({});
+  return data;
+}
+
+// ─── Roles: invites, guardians, consent (Cloud Functions) ───────────────────
+
+/** Creates a new invite code for a team (parents) or club (coaches); replaces the old one. */
+export async function createInvite(kind: "team" | "club", id: string): Promise<string> {
+  const { data } = await httpsCallable<object, { code: string }>(functions, "manageInvite")({ kind, id, action: "create" });
+  return data.code;
+}
+
+export async function revokeInvite(kind: "team" | "club", id: string): Promise<void> {
+  await httpsCallable(functions, "manageInvite")({ kind, id, action: "revoke" });
+}
+
+export async function getInvite(code: string): Promise<InviteInfo> {
+  const { data } = await httpsCallable<object, InviteInfo>(functions, "getInvite")({ code });
+  return data;
+}
+
+/** Team invite: link the caller to `playerId` as a parent. Club invite: join the club. */
+export async function acceptInvite(code: string, playerId?: string): Promise<{ kind: "team" | "club"; id: string }> {
+  const { data } = await httpsCallable<object, { kind: "team" | "club"; id: string }>(functions, "acceptInvite")({
+    code,
+    playerId,
+  });
+  return data;
+}
+
+/** The coach removes a parent, or a parent leaves (guardianId omitted). */
+export async function removeGuardian(ownerId: string, playerId: string, guardianId?: string): Promise<void> {
+  await httpsCallable(functions, "removeGuardian")({ ownerId, playerId, guardianId });
+}
+
+/** A parent allows or withdraws publishing their child (withdrawing hides everything public). */
+export async function setPublicConsent(ownerId: string, playerId: string, allow: boolean): Promise<void> {
+  await httpsCallable(functions, "setPublicConsent")({ ownerId, playerId, allow });
+}
+
+/** Players the user is linked to as a parent (they live in their coaches' accounts). */
+export async function getMyChildren(uid: string): Promise<Player[]> {
+  const snap = await getDocs(query(collectionGroup(db, "players"), where("guardianIds", "array-contains", uid)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Player);
+}
+
+/** Cards of the user's children. */
+export async function getChildrenCards(uid: string): Promise<Card[]> {
+  const snap = await getDocs(
+    query(collection(db, "cards"), where("guardianIds", "array-contains", uid), orderBy("createdAt", "desc"))
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Card);
+}
+
+/** May this player (and their cards) be made public right now? */
+export function canPublish(player: Pick<Player, "guardianIds" | "publicConsent"> | null | undefined): boolean {
+  return !player?.guardianIds?.length || !!player.publicConsent;
 }
 
 // ─── Players ──────────────────────────────────────────────────────────────────
@@ -604,7 +715,7 @@ export async function createClub(data: Partial<Club>): Promise<Club> {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  return { id: ref.id, ...data } as Club;
+  return { id: ref.id, teamIds: [], memberCount: 0, subscriptionTier: "free", ...data } as Club;
 }
 
 export async function updateClub(clubId: string, data: Partial<Club>): Promise<void> {

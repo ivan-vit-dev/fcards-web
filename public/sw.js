@@ -103,40 +103,29 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
+// Our pushes carry a `notification` payload, which the FCM SDK displays by itself (and opens
+// fcmOptions.link on click). Only data-only messages need drawing here — drawing the others
+// too would show every notification twice.
 messaging.onBackgroundMessage((payload) => {
-  const { title, body, icon } = payload.notification ?? {};
-  self.registration.showNotification(title ?? "Fotbalové Kartičky", {
-    body,
-    icon: icon ?? "/icons/icon-192.png",
+  if (payload.notification) return;
+  const data = payload.data ?? {};
+  self.registration.showNotification(data.title ?? "Fotbalové Kartičky", {
+    body: data.body,
+    icon: "/icons/icon-192.png",
     badge: "/icons/icon-96.png",
-    data: payload.data,
+    data,
   });
 });
 
-// Standard push event fallback (works without Firebase compat SDK for test pushes)
-self.addEventListener("push", (event) => {
-  if (!event.data) return;
-  let payload;
-  try { payload = event.data.json(); } catch { payload = { notification: { title: "Fotbalové Kartičky", body: event.data.text() } }; }
-
-  const { title = "Fotbalové Kartičky", body = "", icon } = payload.notification ?? {};
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: icon ?? "/icons/icon-192.png",
-      badge: "/icons/icon-96.png",
-      data: payload.data ?? {},
-    })
-  );
-});
-
+// Clicks on notifications drawn above: open the app on the notification's page.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data?.url ?? "/cs";
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      const existing = list.find((c) => c.url.includes(self.location.origin));
-      return existing ? existing.focus() : clients.openWindow(url);
+      const existing = list.find((c) => c.url.startsWith(self.location.origin));
+      if (existing) return existing.navigate(url).then((c) => (c ?? existing).focus());
+      return clients.openWindow(url);
     })
   );
 });

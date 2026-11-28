@@ -1,8 +1,8 @@
+import "./options"; // first: region + timeout for every function (see options.ts)
 import * as admin from "firebase-admin";
 import { getDownloadURL } from "firebase-admin/storage";
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { onDocumentDeleted } from "firebase-functions/v2/firestore";
-import { setGlobalOptions } from "firebase-functions/v2";
 import { defineSecret } from "firebase-functions/params";
 import Replicate from "replicate";
 import sharp from "sharp";
@@ -14,11 +14,14 @@ import { FREE_MODE_AI_CREDITS, STRIPE_SECRET_KEY, cancelSubscriptionsFor, effect
 admin.initializeApp();
 
 export { createCheckoutSession, createPortalSession, stripeWebhook } from "./billing";
+export { manageInvite, getInvite, acceptInvite, removeGuardian, setPublicConsent } from "./roles";
+import { removeGuardianEverywhere } from "./roles";
+export { sendTestNotification } from "./notify";
+import { notifyMany, notifyUser } from "./notify";
 const db = admin.firestore();
 const storage = admin.storage();
-const { FieldValue } = admin.firestore;
+import { FieldValue } from "firebase-admin/firestore";
 
-setGlobalOptions({ region: "europe-west1", timeoutSeconds: 300 });
 
 // v2 functions only receive secrets they declare, so each onCall lists its own.
 const REPLICATE_API_KEY = defineSecret("REPLICATE_API_KEY");
@@ -119,10 +122,25 @@ async function startJob(uid: string, cardId: string, premium: boolean): Promise<
 }
 
 async function finishJob(cardId: string, result: Record<string, unknown>): Promise<void> {
-  await db.doc(`cards/${cardId}`).update({
+  const ref = db.doc(`cards/${cardId}`);
+  await ref.update({
     ...result,
     aiStatus: "done",
     updatedAt: FieldValue.serverTimestamp(),
+  });
+  await notifyAiDone(cardId);
+}
+
+// Jobs can take a minute; the user may have left the Studio by now.
+async function notifyAiDone(cardId: string): Promise<void> {
+  const card = (await db.doc(`cards/${cardId}`).get()).data();
+  if (!card?.userId) return;
+  await notifyUser(card.userId, {
+    type: "aiDone",
+    title: "AI úprava je hotová ✨",
+    body: `Kartička ${card.playerName ?? "hráče"} má novou podobu.`,
+    path: `/studio?cardId=${cardId}`,
+    tag: `ai-${cardId}`,
   });
 }
 
@@ -239,6 +257,7 @@ async function finishPhotoJob(
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
+  await notifyAiDone(cardId);
 }
 
 // ─── removeBackground ─────────────────────────────────────────────────────────
@@ -586,7 +605,7 @@ const CARDS_PER_MONTH: Record<string, number> = { free: 3, premium: 20, team: 50
 // Fields the server owns; whatever the client sends for them is ignored.
 const SERVER_CARD_FIELDS = [
   "id", "userId", "moderation", "isPublic", "aiStatus", "aiJobId", "shareCount", "printCount",
-  "photoVersions", "createdAt", "updatedAt",
+  "photoVersions", "createdAt", "updatedAt", "guardianIds",
 ];
 const MAX_CARD_BYTES = 100_000;
 
@@ -697,9 +716,14 @@ export const createCard = onCall(async (request) => {
 
   const playerId = requireString(data.playerId, "playerId");
   requireString(data.shareSlug, "shareSlug");
-  if (!(await db.doc(`users/${uid}/players/${playerId}`).get()).exists) {
+  const player = await db.doc(`users/${uid}/players/${playerId}`).get();
+  if (!player.exists) {
     throw new HttpsError("not-found", "Player not found.");
   }
+  // Parents linked to the player may read the card (rules check card.guardianIds).
+  const guardianIds = (player.get("guardianIds") as string[] | undefined) ?? [];
+  if (guardianIds.length) data.guardianIds = guardianIds;
+  else delete data.guardianIds;
 
   await db.runTransaction(async (tx) => {
     const user = (await tx.get(userRef)).data() ?? {};
@@ -725,6 +749,17 @@ export const createCard = onCall(async (request) => {
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
+  // Parents of the player hear about the new card (collapsed per player on their device).
+  if (guardianIds.length) {
+    const name = (player.get("displayName") as string | undefined) ?? "vaše dítě";
+    await notifyMany(guardianIds, {
+      type: "childCard",
+      title: "Nová kartička 🃏",
+      body: `${name} má novou kartičku od trenéra.`,
+      path: `/cards/${cardRef.id}`,
+      tag: `child-${playerId}`,
+    });
+  }
   return { id: cardRef.id };
 });
 
@@ -833,9 +868,24 @@ export const reportContent = onCall(async (request) => {
     }
     return autoHide;
   });
-  if (hidden) console.log("reportContent: auto-hidden", target.reportId);
+  if (hidden) {
+    console.log("reportContent: auto-hidden", target.reportId);
+    await notifyModeration(target);
+  }
   return { ok: true };
 });
+
+async function notifyModeration(target: { ref: admin.firestore.DocumentReference; ownerId: string; title: string }) {
+  const isCard = target.ref.parent.id === "cards";
+  await notifyUser(target.ownerId, {
+    type: "moderation",
+    title: isCard ? "Kartička byla skryta" : "Profil hráče byl skryt",
+    body: isCard
+      ? `Kartička „${target.title}“ byla po nahlášení skryta. Do rozhodnutí moderátora ji nejde zveřejnit.`
+      : `Profil „${target.title}“ byl po nahlášení skryt. Do rozhodnutí moderátora ho nejde zveřejnit.`,
+    path: isCard ? `/cards/${target.ref.id}` : `/players/${target.ref.id}`,
+  });
+}
 
 async function requireSuperAdmin(request: CallableRequest): Promise<string> {
   const uid = requireAuth(request);
@@ -860,6 +910,7 @@ export const moderateContent = onCall(async (request) => {
       moderation: { hidden: true, by: "admin", reason, at: FieldValue.serverTimestamp() },
       updatedAt: FieldValue.serverTimestamp(),
     });
+    await notifyModeration(target);
   } else if (action === "restore") {
     await target.ref.update({
       isPublic: true,
@@ -945,7 +996,17 @@ export const deleteAccount = onCall({ timeoutSeconds: 540, memory: "512MiB", sec
     await db.recursiveDelete(club.ref);
   }
   const clubMemberOf = await db.collection("clubs").where("memberIds", "array-contains", uid).get();
-  await Promise.all(clubMemberOf.docs.map((c) => c.ref.update({ memberIds: FieldValue.arrayRemove(uid) })));
+  await Promise.all(
+    clubMemberOf.docs.map((c) => c.ref.update({ memberIds: FieldValue.arrayRemove(uid), [`memberNames.${uid}`]: FieldValue.delete() }))
+  );
+  // Children the user was linked to as a parent (players and their cards stay with the coach).
+  try {
+    await removeGuardianEverywhere(uid);
+  } catch (err) {
+    console.warn("deleteAccount: guardian cleanup skipped", err instanceof Error ? err.message : err);
+  }
+  // Invite codes of the user's teams and clubs.
+  await deleteQuery(db.collection("invites").where("createdBy", "==", uid));
 
   // Achievements, players (subcollection) and the user doc; photos, crops and team logos.
   await db.recursiveDelete(db.doc(`userAchievements/${uid}`));

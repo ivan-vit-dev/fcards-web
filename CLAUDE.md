@@ -140,6 +140,19 @@ templates/{templateId}/preview.png    — template preview
 - Moderation: public card/player pages have `ReportButton` → `reportContent` callable (guests allowed; one doc per target in `reports/`, reporters deduped by uid or hashed IP). At `AUTO_HIDE_AT` (3) distinct reporters the content is hidden (`isPublic: false`, `moderation.hidden`) until a superAdmin decides in `/admin/moderation` (`moderateContent`: hide / restore / dismiss). Rules block owners from editing `moderation` or re-publishing hidden content.
 - Legal pages `/[locale]/legal/privacy|terms` are drafts: fill `OPERATOR` and every `[DOPLNIT]`, and have a lawyer review them before launch.
 
+### Roles, invites, parents
+
+- `user.role` is picked by the user (`RolePicker` at sign-up / ConsentGate / Settings): player | parent | coach | clubAdmin (`SELF_ROLES`, `src/lib/roles.ts`); only an admin grants superAdmin. The role only shapes menu and dashboard — **permissions follow relationships**, never the role.
+- Ownership stays with the coach: players live in `users/{coachId}/players`, cards belong to the coach. Parents join through the team invite (`/join/{code}`, `invites/{code}` docs) and link to their child: `player.guardianIds/guardianNames`, copied to `card.guardianIds` so rules let them read. Parent view: `/children`.
+- While a player has guardians, publishing the player or a card needs `player.publicConsent` (rules `publishAllowed`). Withdrawing consent hides everything public at once.
+- Club owners invite coaches (club invite → `club.memberIds`); coaches put teams into the club (`team.clubId`, rules check membership); the owner reads club teams.
+- All link fields (guardianIds, publicConsent, memberIds, inviteCode, user.clubId) are written only by Cloud Functions in `functions/src/roles.ts`.
+
+### Notifications
+
+- `notifyUser(uid, msg)` in `functions/src/notify.ts`: in-app inbox `users/{uid}/notifications` (bell in the top bar) + web push to every device token in `users/{uid}/fcmTokens/{token}`, unless `user.notificationPrefs[type] === false`. New types: add to `NotificationType` in both `notify.ts` and `src/types`, and to Settings → Notifikace.
+- Push needs `NEXT_PUBLIC_FIREBASE_VAPID_KEY` (web) and a production `APP_URL` in `functions/.env` (links in pushes). `public/sw.js` lets the FCM SDK draw notification messages itself — don't add a second `push` handler.
+
 ### Monetization gating
 
 Feature flags via Firebase Remote Config — do not hardcode tier limits in components. Gate pattern:
@@ -199,6 +212,9 @@ const oswald  = Oswald({ variable: "--font-display", subsets: ["latin"] });
 ```
 users/{uid}
 users/{uid}/players/{playerId}
+users/{uid}/fcmTokens/{token}             # push devices
+users/{uid}/notifications/{id}            # inbox (Cloud Functions write)
+invites/{code}                            # team/club invite codes (Cloud Functions only)
 teams/{teamId}
 teams/{teamId}/members/{userId}
 matches/{matchId}

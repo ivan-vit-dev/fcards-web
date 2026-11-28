@@ -1,6 +1,7 @@
 "use client";
 
 import { ModerationNotice } from "@/components/moderation/ModerationNotice";
+import { canPublish } from "@/lib/firebaseServices";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -278,11 +279,16 @@ export function PlayerForm({ userId, player, onSubmit, onPhotoUpload }: PlayerFo
                   Profil se jménem, fotkou a statistikami uvidí kdokoli s odkazem. Je-li hráči méně
                   než 15 let, zveřejnění musí schválit rodič nebo zákonný zástupce.
                 </p>
+                {!canPublish(player) && !field.value && (
+                  <p className="text-xs text-primary mt-1">
+                    Hráč má připojené rodiče: zveřejnit jde až s jejich souhlasem (rodič ho dá v sekci Moje děti).
+                  </p>
+                )}
               </div>
               <Switch
                 id="isPublic"
                 checked={field.value}
-                disabled={player?.moderation?.hidden}
+                disabled={player?.moderation?.hidden || (!field.value && !canPublish(player))}
                 onCheckedChange={field.onChange}
               />
             </div>

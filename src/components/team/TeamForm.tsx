@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,7 +12,8 @@ import { currentSeason, seasonField } from "@/lib/validation";
 import { PhotoUpload } from "@/components/player/PhotoUpload";
 import { TeamCrest } from "@/components/card/TeamCrest";
 import { useAuthStore } from "@/store/authStore";
-import type { Team } from "@/types";
+import { getMyClubs } from "@/lib/firebaseServices";
+import type { Club, Team } from "@/types";
 import toast from "react-hot-toast";
 
 const schema = z.object({
@@ -38,6 +39,16 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
   const [saving, setSaving] = useState(false);
   const [logoURL, setLogoURL] = useState<string | undefined>(team?.logoURL);
   const uid = useAuthStore((s) => s.user?.uid);
+  // Clubs the coach owns or joined through a club invite; a team can belong to one of them.
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [clubId, setClubId] = useState<string>(team?.clubId ?? "");
+  useEffect(() => {
+    if (!uid) return;
+    getMyClubs(uid)
+      .then(setClubs)
+      .catch((err) => console.warn("[TeamForm] clubs", err));
+  }, [uid]);
+  const clubSeasons = clubs.find((c) => c.id === clubId)?.seasons ?? [];
 
   const {
     register,
@@ -65,6 +76,7 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
         ageGroup: values.ageGroup || undefined,
         primaryColor: values.primaryColor,
         logoURL,
+        ...(clubs.length || team?.clubId ? { clubId: clubId || undefined } : {}),
       });
     } catch (err) {
       console.warn("[TeamForm]", err);
@@ -107,7 +119,15 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
             {...fieldA11y("team-season", errors.season?.message, true)}
             placeholder="2025/26"
             maxLength={7}
+            list={clubSeasons.length ? "club-seasons" : undefined}
           />
+          {clubSeasons.length > 0 && (
+            <datalist id="club-seasons">
+              {clubSeasons.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          )}
         </FormField>
 
         <FormField
@@ -125,6 +145,29 @@ export function TeamForm({ team, onSubmit }: TeamFormProps) {
           />
         </FormField>
       </div>
+
+      {(clubs.length > 0 || team?.clubId) && (
+        <FormField
+          id="team-club"
+          label="Klub"
+          optional
+          hint="Tým uvidí v přehledu i správce klubu. Nabízí se kluby, kterých jste členem."
+        >
+          <select
+            id="team-club"
+            value={clubId}
+            onChange={(e) => setClubId(e.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+          >
+            <option value="">Bez klubu</option>
+            {clubs.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      )}
 
       <div className="rounded-xl border border-border p-4 space-y-4">
         <div>

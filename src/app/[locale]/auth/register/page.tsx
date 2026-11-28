@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConsentFields } from "@/components/legal/ConsentFields";
+import { RolePicker } from "@/components/roles/RolePicker";
 
 export default function RegisterPage() {
-  const { form, onSubmit, loading, consent } = useRegisterForm();
+  const { form, onSubmit, loading, consent, role } = useRegisterForm();
   const locale = (useParams()?.locale as string) ?? "cs";
   const {
     register,
@@ -84,6 +85,13 @@ export default function RegisterPage() {
           )}
         </div>
 
+        <div className="space-y-1.5">
+          <Label>Jak budete aplikaci používat?</Label>
+          <RolePicker value={role.value} onChange={role.onChange} />
+          <p className="text-xs text-muted-foreground">Kdykoli to změníte v Nastavení.</p>
+          {role.error && <p className="text-destructive text-xs">{role.error}</p>}
+        </div>
+
         <ConsentFields {...consent} />
 
         <Button type="submit" className="w-full" disabled={loading || consent.age === "under15"}>
@@ -95,6 +103,12 @@ export default function RegisterPage() {
         Již máte účet?{" "}
         <Link
           href={`/${locale}/auth/login`}
+          onClick={(e) => {
+            if (window.location.search) {
+              e.preventDefault();
+              window.location.assign(`/${locale}/auth/login${window.location.search}`);
+            }
+          }}
           className="text-primary hover:underline font-medium"
         >
           Přihlásit se

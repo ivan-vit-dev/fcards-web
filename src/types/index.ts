@@ -72,13 +72,36 @@ export interface User {
   cardsMonth?: string; // "YYYY-MM" the card counter belongs to
   aiCreditsUsedThisMonth: number;
   aiCreditsMonth?: string; // "YYYY-MM" the counter belongs to; set by Cloud Functions
-  fcmToken?: string;
+  fcmToken?: string; // legacy single token; devices now live in users/{uid}/fcmTokens
+  /** Push per type; missing = on. The in-app inbox always gets every notification. */
+  notificationPrefs?: Partial<Record<NotificationType, boolean>>;
   clubId?: string;
   consents?: UserConsents;
   stripeCustomerId?: string; // written by Cloud Functions
   subscription?: UserSubscription; // mirrored from Stripe by the webhook
   createdAt: Timestamp;
   updatedAt: Timestamp;
+}
+
+/** Keep in sync with functions/src/notify.ts. */
+export type NotificationType =
+  | "childCard"
+  | "guardianJoined"
+  | "consentChanged"
+  | "clubJoined"
+  | "aiDone"
+  | "moderation"
+  | "test";
+
+/** users/{uid}/notifications/{id} — written by Cloud Functions. */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  path: string; // in-app path without the locale
+  read: boolean;
+  createdAt: Timestamp;
 }
 
 export type BillingInterval = "month" | "year";
@@ -135,8 +158,29 @@ export interface Player {
   careerStats: CareerStats;
   progress?: { level: number; achievementIds: string[] }; // mirrored by syncProgress
   moderation?: ModerationInfo; // written only by Cloud Functions
+  /** Parent accounts linked to this player through a team invite (Cloud Functions only). */
+  guardianIds?: string[];
+  guardianNames?: Record<string, string>;
+  /** A guardian's consent to making this player and their cards public. While a player has
+   *  guardians, nothing about them can be published without it (Cloud Functions only). */
+  publicConsent?: { by: string; name: string; at: Timestamp };
   createdAt: Timestamp;
   updatedAt: Timestamp;
+}
+
+/** Roles a user can pick for themselves; superAdmin is assigned only by an admin. */
+export const SELF_ROLES = ["player", "parent", "coach", "clubAdmin"] as const;
+export type SelfRole = (typeof SELF_ROLES)[number];
+
+/** What an invite code points to (resolved by the getInvite Cloud Function). */
+export interface InviteInfo {
+  kind: "team" | "club";
+  id: string;
+  name: string;
+  logoURL?: string;
+  season?: string;
+  /** Team invites: the roster, so a parent can pick their child. */
+  roster?: { ownerId: string; playerId: string; displayName: string; position: PlayerPosition; jerseyNumber?: number; linked: boolean }[];
 }
 
 // ─── Team ─────────────────────────────────────────────────────────────────────
@@ -150,7 +194,10 @@ export interface Team {
   primaryColor?: string;
   season: string;
   ageGroup?: string;
+  /** Accounts linked to the team: parents of players (Cloud Functions only). */
   memberIds: string[];
+  /** Current invite code for parents (Cloud Functions only). */
+  inviteCode?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -243,6 +290,9 @@ export interface Card {
   shareCount: number;
   printCount: number;
   moderation?: ModerationInfo; // written only by Cloud Functions
+  /** Copy of the player's guardianIds so parents can list and read their child's cards
+   *  (Cloud Functions keep it in sync). */
+  guardianIds?: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -354,7 +404,27 @@ export type PatternId =
   | "flames"
   | "grunge"
   | "cosmos"
-  | "explosion";
+  | "explosion"
+  | "speed"
+  | "lasers"
+  | "lightleak"
+  | "bokeh"
+  | "brush"
+  | "smudge"
+  | "stripes"
+  | "sash"
+  | "chevrons"
+  | "rings"
+  | "spotlight"
+  | "sunburst"
+  | "glitch"
+  | "waves"
+  | "synthgrid"
+  | "topo"
+  | "prism"
+  | "glass"
+  | "pitch"
+  | "goalnet";
 export type FinishId = "none" | "gloss" | "refractor" | "prizm" | "shimmer" | "goldglint" | "speckle";
 /** Light/smoke that spills outside the card on screen (not printed). */
 export type AuraId = "none" | "glow" | "smoke" | "fire";
@@ -469,6 +539,13 @@ export interface Club {
   city?: string;
   teamIds: string[];
   memberCount: number;
+  /** Coaches who joined the club through its invite (Cloud Functions only). */
+  memberIds?: string[];
+  memberNames?: Record<string, string>;
+  /** Current invite code for coaches (Cloud Functions only). */
+  inviteCode?: string;
+  /** Seasons the club runs, newest first (e.g. "2026/27"); teams pick one. */
+  seasons?: string[];
   subscriptionTier: SubscriptionTier;
   createdAt: Timestamp;
   updatedAt: Timestamp;

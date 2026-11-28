@@ -1,16 +1,38 @@
 "use client";
 
+import { useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useRouter, useParams } from "next/navigation";
-import { CreditCard, Building2, Shield, ChevronRight, Lock } from "lucide-react";
+import { CreditCard, Building2, Shield, ChevronRight, Lock, Bell } from "lucide-react";
+import toast from "react-hot-toast";
+import { RolePicker } from "@/components/roles/RolePicker";
+import { updateUserDoc } from "@/lib/firebaseServices";
+import { canManageClub } from "@/lib/roles";
+import { SELF_ROLES, type SelfRole } from "@/types";
 
 export default function SettingsPage() {
-  const { user } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const router = useRouter();
   const params = useParams();
   const locale = (params?.locale as string) ?? "cs";
+  const [savingRole, setSavingRole] = useState(false);
 
   if (!user) return null;
+
+  const changeRole = async (role: SelfRole) => {
+    if (role === user.role || savingRole) return;
+    setSavingRole(true);
+    try {
+      await updateUserDoc(user.uid, { role });
+      setUser({ ...user, role });
+      toast.success("Uloženo. Menu a přehled se přizpůsobily.");
+    } catch (err) {
+      console.warn("[Settings] role", err);
+      toast.error("Nepodařilo se uložit.");
+    } finally {
+      setSavingRole(false);
+    }
+  };
 
   const items = [
     {
@@ -18,6 +40,13 @@ export default function SettingsPage() {
       title: "Předplatné",
       description: "Správa plánu, limitů a funkcí",
       href: `/${locale}/settings/subscription`,
+      show: true,
+    },
+    {
+      icon: Bell,
+      title: "Notifikace",
+      description: "Upozornění na nové kartičky, rodiče, AI úpravy",
+      href: `/${locale}/settings/notifications`,
       show: true,
     },
     {
@@ -32,7 +61,7 @@ export default function SettingsPage() {
       title: "Klub",
       description: "Správa klubu, týmů a brandingu",
       href: `/${locale}/settings/club`,
-      show: user.role === "clubAdmin" || user.role === "superAdmin",
+      show: canManageClub(user.role),
     },
     {
       icon: Shield,
@@ -43,6 +72,9 @@ export default function SettingsPage() {
     },
   ].filter((i) => i.show);
 
+  // An admin keeps the admin role; the picker is for everyone else.
+  const selfRole = (SELF_ROLES as readonly string[]).includes(user.role) ? (user.role as SelfRole) : null;
+
   return (
     <div className="p-6 max-w-xl space-y-6">
       <div>
@@ -51,6 +83,18 @@ export default function SettingsPage() {
           Správa účtu a platformy
         </p>
       </div>
+
+      {user.role !== "superAdmin" && (
+        <section className="space-y-2">
+          <div>
+            <h2 className="text-sm font-semibold">Jak aplikaci používáte</h2>
+            <p className="text-xs text-muted-foreground">
+              Podle toho se upraví menu a přehled. Data ani oprávnění se nemění.
+            </p>
+          </div>
+          <RolePicker value={selfRole} onChange={changeRole} />
+        </section>
+      )}
 
       <div className="space-y-2">
         {items.map(({ icon: Icon, title, description, href }) => (

@@ -90,6 +90,13 @@ export default function LoginPage() {
         Nemáte účet?{" "}
         <Link
           href={`/${locale}/auth/register`}
+          // Keep ?next= (e.g. a team invite) when switching to sign-up.
+          onClick={(e) => {
+            if (window.location.search) {
+              e.preventDefault();
+              window.location.assign(`/${locale}/auth/register${window.location.search}`);
+            }
+          }}
           className="text-primary hover:underline font-medium"
         >
           Registrovat se

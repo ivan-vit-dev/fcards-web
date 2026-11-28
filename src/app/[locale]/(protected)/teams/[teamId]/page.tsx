@@ -183,6 +183,7 @@ export default function TeamDetailPage() {
             availablePlayers={availablePlayers}
             onAdd={(p: Player) => updatePlayerStore(p.id, { teamId })}
             onRemove={(p: Player) => updatePlayerStore(p.id, { teamId: undefined })}
+            onUpdate={(p: Player) => updatePlayerStore(p.id, p)}
           />
         </TabsContent>
 
@@ -241,9 +242,18 @@ export default function TeamDetailPage() {
           </div>
           <div className="bg-card border border-border rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Sdílet / Pozvat
+              Pozvat rodiče
             </h3>
-            <InvitePanel teamId={teamId} locale={locale} />
+            <InvitePanel
+              kind="team"
+              id={teamId}
+              code={team.inviteCode}
+              locale={locale}
+              onChange={(code) => {
+                setTeam({ ...team, inviteCode: code });
+                updateStore(team.id, { inviteCode: code });
+              }}
+            />
           </div>
         </TabsContent>
       </Tabs>

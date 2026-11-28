@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { AppSidebar } from "./AppSidebar";
 import { AppTopbar } from "./AppTopbar";
@@ -14,13 +14,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuthStore();
   const router = useRouter();
   const params = useParams();
+  const pathname = usePathname();
   const locale = (params?.locale as string) ?? "cs";
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace(`/${locale}/auth/login`);
+      // Come back here after signing in (e.g. a parent opening a team invite link).
+      const next = pathname && pathname !== `/${locale}/dashboard` ? `?next=${encodeURIComponent(pathname)}` : "";
+      router.replace(`/${locale}/auth/login${next}`);
     }
-  }, [user, loading, router, locale]);
+  }, [user, loading, router, locale, pathname]);
 
   if (loading) {
     return (

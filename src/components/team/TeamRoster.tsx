@@ -2,7 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { UserPlus, X, Users } from "lucide-react";
+import { UserPlus, X, Users, HeartHandshake } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { updatePlayer, removePlayerFromTeam } from "@/lib/firebaseServices";
+import { updatePlayer, removePlayerFromTeam, removeGuardian } from "@/lib/firebaseServices";
 import type { Player, PlayerPosition } from "@/types";
 import toast from "react-hot-toast";
 
@@ -30,6 +40,7 @@ interface TeamRosterProps {
   availablePlayers: Player[];
   onAdd: (player: Player) => void;
   onRemove: (player: Player) => void;
+  onUpdate?: (player: Player) => void;
 }
 
 export function TeamRoster({
@@ -40,9 +51,11 @@ export function TeamRoster({
   availablePlayers,
   onAdd,
   onRemove,
+  onUpdate,
 }: TeamRosterProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [guardianToRemove, setGuardianToRemove] = useState<{ player: Player; guardianId: string } | null>(null);
 
   const handleAdd = async (player: Player) => {
     setLoadingId(player.id);
@@ -55,6 +68,27 @@ export function TeamRoster({
       toast.error("Nepodařilo se přidat hráče.");
     } finally {
       setLoadingId(null);
+    }
+  };
+
+  const confirmRemoveGuardian = async () => {
+    if (!guardianToRemove) return;
+    const { player, guardianId } = guardianToRemove;
+    setGuardianToRemove(null);
+    try {
+      await removeGuardian(userId, player.id, guardianId);
+      const guardianNames = { ...player.guardianNames };
+      delete guardianNames[guardianId];
+      onUpdate?.({
+        ...player,
+        guardianIds: player.guardianIds?.filter((g) => g !== guardianId),
+        guardianNames,
+        publicConsent: player.publicConsent?.by === guardianId ? undefined : player.publicConsent,
+      });
+      toast.success("Rodič odpojen.");
+    } catch (err) {
+      console.warn("[TeamRoster] remove guardian", err);
+      toast.error("Rodiče se nepodařilo odpojit.");
     }
   };
 
@@ -131,6 +165,36 @@ export function TeamRoster({
                     {positionLabels[player.position]}
                     {player.jerseyNumber ? ` · #${player.jerseyNumber}` : ""}
                   </p>
+                  {(player.guardianIds?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                      {player.guardianIds!.map((gid) => (
+                        <span
+                          key={gid}
+                          className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px]"
+                        >
+                          <HeartHandshake className="h-3 w-3 text-primary" />
+                          {player.guardianNames?.[gid] ?? "Rodič"}
+                          <button
+                            type="button"
+                            onClick={() => setGuardianToRemove({ player, guardianId: gid })}
+                            className="text-muted-foreground hover:text-destructive"
+                            aria-label="Odpojit rodiče"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      <span
+                        className={
+                          player.publicConsent
+                            ? "text-[11px] text-green-600 dark:text-green-400"
+                            : "text-[11px] text-muted-foreground"
+                        }
+                      >
+                        {player.publicConsent ? "· souhlas se zveřejněním" : "· bez souhlasu se zveřejněním"}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <Button
                   size="icon"
@@ -146,6 +210,23 @@ export function TeamRoster({
           })}
         </div>
       )}
+
+      <AlertDialog open={!!guardianToRemove} onOpenChange={(o) => !o && setGuardianToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Odpojit rodiče?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {guardianToRemove?.player.guardianNames?.[guardianToRemove.guardianId] ?? "Rodič"} přestane vidět
+              kartičky hráče {guardianToRemove?.player.displayName}. Pokud dal souhlas se zveřejněním, souhlas
+              zanikne. Připojit se může znovu přes pozvánku týmu.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Zrušit</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmRemoveGuardian}>Odpojit</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotbalové Kartičky – prezentace</title>
+<meta name="description" content="Představení aplikace Fotbalové Kartičky: sběratelské kartičky z reálných zápasů pro děti, rodiče, trenéry a kluby.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600&family=Inter:wght@400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink-950: #07080c;
+    --ink-900: #0e1016;
+    --ink-800: #171a22;
+    --cream-50: #f7f3ea;
+    --cream-200: #d6d1c6;
+    --cream-400: #9d9890;
+    --cream-500: #77736c;
+    --gold-200: #f6dca0;
+    --gold-300: #efc874;
+    --gold-400: #e0ad4e;
+    --gold-500: #b9862e;
+    --violet-300: #c4a2ff;
+    --violet-400: #9b6cf2;
+    --pitch-300: #86d6a3;
+    --pitch-400: #4fb37a;
+    --sky-300: #8cc8ff;
+    --rose-300: #ff9cb4;
+    --line: rgb(247 243 234 / 0.08);
+    --line-strong: rgb(247 243 234 / 0.16);
+    --card: rgb(14 16 22 / 0.74);
+    --display: "Oswald", "Arial Narrow", sans-serif;
+    --sans: "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+  @media (max-width: 860px), (max-height: 700px) { html { scroll-snap-type: y proximity; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    background: var(--ink-950);
+    color: var(--cream-200);
+    font: 400 17px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* zlatá a fialová záře + jemné čáry hřiště v pozadí */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(ellipse 60% 50% at 100% 0%, rgb(224 173 78 / 0.15), transparent 70%),
+      radial-gradient(ellipse 55% 45% at 0% 100%, rgb(155 108 242 / 0.13), transparent 70%),
+      var(--ink-950);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; opacity: 0.06; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23f6dca0' stroke-width='0.8'%3E%3Ccircle cx='60' cy='60' r='18'/%3E%3Cpath d='M0 60H120M60 0V120'/%3E%3Ccircle cx='60' cy='60' r='1.6' fill='%23f6dca0'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 120px 120px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, rgb(0 0 0 / 0.2) 10%, black 85%);
+            mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, rgb(0 0 0 / 0.2) 10%, black 85%);
+  }
+
+  .slide {
+    min-height: 100vh; min-height: 100dvh;
+    scroll-snap-align: start;
+    display: flex; align-items: center;
+    padding: clamp(56px, 8vh, 96px) clamp(16px, 6vw, 96px);
+  }
+  .wrap { width: 100%; max-width: 1180px; margin: 0 auto; }
+  .eyebrow {
+    font: 600 12px/1 var(--sans); letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold-400); display: flex; align-items: center; gap: 12px;
+  }
+  .eyebrow .n { color: var(--cream-500); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 300; color: var(--cream-50); letter-spacing: 0.005em; }
+  h1 { font-size: clamp(56px, 10vw, 124px); line-height: 1.08; text-transform: uppercase; }
+  h2 { font-size: clamp(36px, 5.2vw, 64px); line-height: 1.04; margin-top: 18px; text-wrap: balance; }
+  h3 { font-size: 22px; font-weight: 400; line-height: 1.25; }
+  .lead { font-size: clamp(18px, 1.9vw, 22px); color: var(--cream-200); max-width: 50ch; margin-top: 22px; }
+  .muted { color: var(--cream-400); }
+  .gold { background: linear-gradient(100deg, var(--gold-200), var(--gold-400) 50%, var(--gold-500)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .grid { display: grid; gap: 16px; margin-top: 44px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(32px, 6vw, 80px); align-items: center; }
+  @media (max-width: 860px) {
+    .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border-radius: 24px; padding: 26px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .card p { margin-top: 10px; font-size: 15.5px; color: var(--cream-400); }
+  .icon {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: rgb(224 173 78 / 0.1); box-shadow: inset 0 0 0 1px rgb(224 173 78 / 0.24);
+    color: var(--gold-300); margin-bottom: 18px;
+  }
+  .icon svg { width: 22px; height: 22px; }
+  .tint { --accent: var(--gold-300); --accent-rgb: 224 173 78; }
+  .t-violet { --accent: var(--violet-300); --accent-rgb: 155 108 242; }
+  .t-pitch { --accent: var(--pitch-300); --accent-rgb: 79 179 122; }
+  .t-sky { --accent: var(--sky-300); --accent-rgb: 90 160 240; }
+  .tint, .t-violet, .t-pitch, .t-sky {
+    box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.26);
+    background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.14), var(--card) 60%);
+  }
+  .tint .icon, .t-violet .icon, .t-pitch .icon, .t-sky .icon {
+    color: var(--accent); background: rgb(var(--accent-rgb) / 0.12); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
+  }
+  .pill {
+    display: inline-flex; padding: 5px 12px; border-radius: 999px;
+    font: 600 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent, var(--gold-300)); background: rgb(var(--accent-rgb, 224 173 78) / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb, 224 173 78) / 0.35);
+  }
+
+  /* ── Kartičky (čisté CSS, stejná logika jako CardPreview) ── */
+  .cards { display: flex; justify-content: center; align-items: flex-end; gap: clamp(10px, 2.5vw, 28px); perspective: 1000px; }
+  .fc {
+    --w: 170px; width: var(--w); height: calc(var(--w) * 1.4); position: relative; flex-shrink: 0;
+    font-size: calc(var(--w) / 19);
+    filter: drop-shadow(0 22px 30px rgb(0 0 0 / 0.55)) drop-shadow(0 0 26px var(--glow, rgb(224 173 78 / 0.35)));
+    transition: transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .fc:hover { transform: translateY(-10px) rotateY(-10deg); }
+  .fc .frame, .fc .face, .fc .shine { position: absolute; clip-path: var(--shape); }
+  .fc .frame { inset: 0; background: var(--frame); }
+  .fc .face { inset: 4.5%; background: var(--face); overflow: hidden; }
+  .fc .shine { inset: 0; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .32) 48%, transparent 60%); mix-blend-mode: overlay; }
+  .fc .ovr { position: absolute; font: 600 3.2em/1 var(--display); color: var(--ink, #fff); left: 11%; top: 10%; }
+  .fc .pos { position: absolute; left: 12%; top: 27%; font: 400 1.2em var(--display); color: var(--ink, #fff); opacity: .85; }
+  .fc .pl { position: absolute; left: 34%; top: 13%; width: 54%; height: 46%; border-radius: 48% 48% 10% 10%; background: linear-gradient(180deg, rgb(0 0 0 / .3), rgb(0 0 0 / .62)); }
+  .fc .pl::before { content: ""; position: absolute; left: 30%; top: 8%; width: 40%; height: 34%; border-radius: 50%; background: rgb(0 0 0 / .32); }
+  .fc .nm { position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 600 1.55em var(--display); letter-spacing: .04em; color: var(--ink, #fff); }
+  .fc .nm.sig { font: 400 2.1em "Great Vibes", cursive; top: 60%; letter-spacing: 0; }
+  .fc .st { position: absolute; left: 10%; right: 10%; top: 75%; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; color: var(--ink, #fff); }
+  .fc .st span { font: 600 .55em var(--sans); opacity: .75; }
+  .fc .st b { display: block; font: 600 .95em var(--display); }
+  .s-fut { --shape: polygon(9% 0, 91% 0, 100% 6.5%, 100% 86.4%, 50% 100%, 0 86.4%, 0 6.5%); }
+  .s-crown { --shape: polygon(0 8%, 14% 8%, 24% 2%, 38% 6%, 50% 0, 62% 6%, 76% 2%, 86% 8%, 100% 8%, 100% 88%, 50% 100%, 0 88%); }
+  .s-classic { --shape: inset(0 round 5%); }
+  .s-shard { --shape: polygon(15% 0, 100% 0, 100% 88%, 85% 100%, 0 100%, 0 12%); }
+  .c-gold { --frame: linear-gradient(135deg, #f6e2a6, #c99a3c 30%, #fbe9b8 52%, #a8782a 75%, #ecd08a); --face: repeating-linear-gradient(118deg, rgb(255 255 255 / .09) 0 2px, transparent 2px 13px), linear-gradient(165deg, #f0d48c, #c49445); --ink: #4a3412; }
+  .c-scream { --frame: linear-gradient(135deg, #f2d6cc, #b77c6c 40%, #f0d2c4); --face: radial-gradient(80% 50% at 50% 100%, #b04ad0, transparent 70%), linear-gradient(170deg, #de6a26, #6e2516); --glow: rgb(155 108 242 / .7); }
+  .c-icon { --frame: linear-gradient(135deg, #fbe9b8, #c99a3c 50%, #f3dca0); --face: radial-gradient(70% 60% at 70% 20%, #fff, transparent 70%), linear-gradient(165deg, #faf6ee, #e2d8c6); --ink: #3c2c14; --glow: rgb(220 200 255 / .55); }
+  .c-neon { --frame: linear-gradient(135deg, #63e6ff, #8d4dff); --face: conic-gradient(from 200deg at 50% 40%, #241046, #45207a, #180d33, #241046); --glow: rgb(99 230 255 / .6); }
+  .c-royal { --frame: linear-gradient(135deg, #f6e2a6, #c99a3c 45%, #f1d896); --face: conic-gradient(from 160deg at 12% -8%, transparent 0deg, rgb(120 170 255 / .5) 8deg, transparent 18deg), linear-gradient(170deg, #1d3e8c, #0b1640); }
+  .c-pitch { --frame: linear-gradient(135deg, #d9f3e2, #4fb37a 45%, #c8eed6); --face: repeating-linear-gradient(0deg, rgb(255 255 255 / .05) 0 14px, transparent 14px 28px), linear-gradient(170deg, #1d6b43, #0b2e1c); --glow: rgb(79 179 122 / .55); }
+
+  /* kroky */
+  .steps { counter-reset: s; display: grid; gap: 14px; margin-top: 40px; }
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: start; padding: 20px 22px; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    font: 400 20px/1 var(--display); color: var(--gold-300);
+    box-shadow: inset 0 0 0 1px rgb(224 173 78 / 0.42); background: rgb(224 173 78 / 0.08);
+  }
+  .step p { margin-top: 4px; color: var(--cream-400); font-size: 15.5px; }
+
+  /* ukázky obrazovek */
+  .mock { padding: 22px; font-size: 14px; }
+  .mock .label { font-size: 12px; color: var(--cream-500); margin-bottom: 5px; }
+  .mock .row { display: flex; gap: 10px; }
+  .mock .input { flex: 1; padding: 11px 14px; border-radius: 12px; background: rgb(7 8 12 / 0.7); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--cream-50); }
+  .mock .btn { padding: 11px 16px; border-radius: 12px; background: rgb(224 173 78 / 0.22); color: var(--cream-50); box-shadow: inset 0 0 0 1px rgb(224 173 78 / 0.5); font-weight: 600; text-align: center; }
+  .mock .field { margin-top: 12px; }
+  .mock .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line-strong); margin-top: 8px; }
+  .mock .pick.on { box-shadow: inset 0 0 0 2px var(--gold-400); background: rgb(224 173 78 / 0.07); }
+  .mock .num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-800); font: 600 14px var(--display); color: var(--cream-50); }
+  .mock .small { font-size: 12px; color: var(--cream-500); }
+  .mock .ok { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgb(79 179 122 / 0.1); color: var(--pitch-300); box-shadow: inset 0 0 0 1px rgb(79 179 122 / 0.3); font-size: 13px; }
+  .code { font: 600 26px/1 var(--display); letter-spacing: 0.28em; color: var(--gold-200); }
+
+  /* telefon */
+  .phone { width: min(290px, 80vw); aspect-ratio: 9/18; border-radius: 42px; padding: 18px; position: relative;
+    background: linear-gradient(170deg, rgb(155 108 242 / 0.18), rgb(7 8 12 / 0.92) 60%);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 40px 80px -30px #000; }
+  .notif { display: flex; gap: 10px; padding: 11px 12px; border-radius: 16px; background: rgb(23 26 34 / .9); box-shadow: inset 0 0 0 1px var(--line-strong); margin-top: 10px; font-size: 12.5px; line-height: 1.4; }
+  .notif b { color: var(--cream-50); font-weight: 600; display: block; }
+  .notif .dot { flex: 0 0 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--gold-400); box-shadow: 0 0 8px var(--gold-400); }
+  .notif span { color: var(--cream-400); }
+
+  /* vzácnost */
+  .rarity { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .rar { padding: 6px 12px; border-radius: 999px; font: 600 12px/1.3 var(--sans); letter-spacing: .06em; box-shadow: inset 0 0 0 1px currentColor; }
+
+  /* schéma */
+  .flow { display: grid; grid-template-columns: 1fr auto 1.15fr auto 1.25fr; align-items: center; gap: 14px; margin-top: 44px; }
+  .flow .node { text-align: center; padding: 20px 16px; }
+  .flow .node small { display: block; margin-top: 6px; color: var(--cream-500); font-size: 13.5px; }
+  .flow .arrow { color: var(--gold-500); font-size: 22px; }
+  .stack { display: grid; gap: 10px; }
+  .stack .node { padding: 14px 16px; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); justify-self: center; } }
+
+  /* cena */
+  .price { font: 400 40px/1 var(--display); color: var(--cream-50); margin-top: 14px; }
+  .price small { font: 500 14px var(--sans); color: var(--cream-500); }
+
+  /* technický slajd */
+  .tech { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  @media (max-width: 980px) { .tech { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .tech { grid-template-columns: 1fr; } }
+  .tech .card { padding: 18px 20px; }
+  .tech h3 { font: 600 12px/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-400); }
+  .tech ul { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 6px; }
+  .tech li { font-size: 13px; line-height: 1.5; color: var(--cream-400); padding-left: 14px; position: relative; }
+  .tech li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; transform: rotate(45deg); background: var(--gold-500); }
+  .tech b { color: var(--cream-50); font-weight: 500; }
+  code { font: 500 0.92em/1 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gold-300); }
+
+  /* navigace */
+  .dots { position: fixed; right: clamp(10px, 2vw, 26px); top: 50%; transform: translateY(-50%); display: grid; gap: 10px; z-index: 10; }
+  .dots a { width: 8px; height: 8px; border-radius: 50%; background: rgb(247 243 234 / 0.2); transition: background .3s, transform .3s; }
+  .dots a.on { background: var(--gold-400); transform: scale(1.35); box-shadow: 0 0 10px rgb(224 173 78 / 0.6); }
+  @media (max-width: 600px) { .dots { display: none; } }
+  .hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 12px; color: var(--cream-500); letter-spacing: 0.08em; transition: opacity .4s; z-index: 10; }
+  .counter { position: fixed; left: clamp(16px, 2.5vw, 30px); bottom: 18px; font: 500 12px/1 var(--sans); letter-spacing: 0.14em; color: var(--cream-500); z-index: 10; }
+  .counter b { color: var(--gold-300); font-weight: 600; }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s ease; }
+  .slide.in .reveal { opacity: 1; transform: none; }
+  .slide.in .reveal:nth-child(2) { transition-delay: .08s; }
+  .slide.in .reveal:nth-child(3) { transition-delay: .16s; }
+  .slide.in .reveal:nth-child(4) { transition-delay: .24s; }
+  .slide.in .reveal:nth-child(5) { transition-delay: .32s; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .fc { transition: none; } }
+  @media print {
+    html { scroll-snap-type: none; }
+    .slide { break-after: page; min-height: auto; }
+    .dots, .hint, .counter { display: none; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="dots" aria-label="Snímky"></nav>
+<div class="counter" aria-hidden="true"></div>
+<div class="hint">↓ šipky nebo kolečko myši · F celá obrazovka</div>
+
+<!-- 1 · Úvod -->
+<section class="slide" id="uvod">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow reveal">Prezentace aplikace</div>
+      <h1 class="reveal" style="margin-top:22px">Fotbalové<br><span class="gold">Kartičky</span></h1>
+      <p class="lead reveal">Sběratelské kartičky jako od profesionálních lig. Tentokrát s fotkou dítěte, jeho týmem a čísly z jeho skutečných zápasů.</p>
+    </div>
+    <div class="cards reveal" aria-hidden="true">
+      <div class="fc s-crown c-scream" style="--w:clamp(96px,12vw,160px); transform:rotate(-7deg) translateY(18px)">
+        <div class="frame"></div><div class="face"><div class="ovr">85</div><div class="pos">ÚT</div><div class="pl"></div><div class="nm">NOVÁK</div></div><div class="shine"></div>
+      </div>
+      <div class="fc s-fut c-gold" style="--w:clamp(120px,15vw,200px); z-index:2">
+        <div class="frame"></div><div class="face"><div class="ovr">87</div><div class="pos">ZÁ</div><div class="pl"></div><div class="nm">DVOŘÁK</div>
+          <div class="st"><div><span>RCH</span><b>86</b></div><div><span>STŘ</span><b>78</b></div><div><span>PŘI</span><b>84</b></div><div><span>DRI</span><b>88</b></div><div><span>OBR</span><b>52</b></div><div><span>FYZ</span><b>74</b></div></div></div><div class="shine"></div>
+      </div>
+      <div class="fc s-classic c-icon" style="--w:clamp(96px,12vw,160px); transform:rotate(7deg) translateY(18px)">
+        <div class="frame"></div><div class="face"><div class="ovr">91</div><div class="pos">BR</div><div class="pl"></div><div class="nm sig">Svoboda</div></div><div class="shine"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Co to je -->
+<section class="slide" id="co-to-je">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">01</span> Co to je</div>
+    <h2 class="reveal">Z každého zápasu<br>vzpomínka do ruky</h2>
+    <p class="lead reveal">Trenér nebo rodič zapíše zápas a statistiky a aplikace z nich vyrobí kartičku jako z herní edice. Hodnocení odpovídá výkonu, vzácnost skutečnému zápasu. Kartičku jde upravit, sdílet s rodinou i vytisknout.</p>
+    <div class="grid g3">
+      <div class="card reveal">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></div>
+        <h3>Motivace</h3>
+        <p>Dobrý výkon je vidět. Gól nebo MVP zápasu dají vzácnější kartičku, body XP a odemčené úspěchy.</p>
+      </div>
+      <div class="card reveal">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 15.5h7M8.5 18h4"/><circle cx="12" cy="9.5" r="2.6"/></svg></div>
+        <h3>Vlastní kartičky</h3>
+        <p>Desítky designů, ozdobné rámy a efekty. Umělá inteligence promění fotku na oslavu gólu nebo komiks.</p>
+      </div>
+      <div class="card reveal">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 15.2c.8-.5 1.6-.7 2.5-.7 2 0 3.6 1.4 4 4.5"/></svg></div>
+        <h3>Rodina a tým</h3>
+        <p>Sbírka za celou sezónu, sdílení s babičkou, tisk do alba a sada kartiček pro celý tým.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Role -->
+<section class="slide" id="role">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">02</span> Pro koho</div>
+    <h2 class="reveal">Jedna aplikace, čtyři role</h2>
+    <p class="lead reveal">Při registraci si každý vybere, jak bude aplikaci používat. Podle toho se přizpůsobí menu a přehled. Co kdo smí vidět, se ale řídí skutečnými vztahy: čí je dítě, kdo vede tým.</p>
+    <div class="grid g4">
+      <div class="card tint reveal">
+        <span class="pill">Hráč</span>
+        <h3 style="margin-top:18px; font-size:28px">Sbírá</h3>
+        <p>Své kartičky, úroveň a úspěchy. Chlubí se sbírkou kamarádům.</p>
+      </div>
+      <div class="card t-violet reveal">
+        <span class="pill">Rodič</span>
+        <h3 style="margin-top:18px; font-size:28px">Dohlíží</h3>
+        <p>Připojí se k dítěti přes pozvánku od trenéra. Vidí jeho kartičky, tiskne je a rozhoduje o zveřejnění.</p>
+      </div>
+      <div class="card t-pitch reveal">
+        <span class="pill">Trenér</span>
+        <h3 style="margin-top:18px; font-size:28px">Vede tým</h3>
+        <p>Soupiska, zápasy, statistiky a kartičky celému týmu jedním kliknutím. Zve rodiče.</p>
+      </div>
+      <div class="card t-sky reveal">
+        <span class="pill">Klub</span>
+        <h3 style="margin-top:18px; font-size:28px">Spravuje</h3>
+        <p>Víc týmů pod jednou střechou: zve trenéry, má přehled, sezóny, logo a barvy klubu.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Jak vzniká kartička -->
+<section class="slide" id="kartička">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow reveal"><span class="n">03</span> Jak vzniká kartička</div>
+      <h2 class="reveal">Ze zápasu<br>ke kartičce</h2>
+      <div class="steps">
+        <div class="card step reveal"><div><h3>Hráč a tým</h3><p>Jméno, fotka, pozice, číslo dresu a národnost. Tým s logem a barvou.</p></div></div>
+        <div class="card step reveal"><div><h3>Zápas a statistiky</h3><p>Góly, asistence, minuty, MVP. Výsledek se dopočítá ze skóre.</p></div></div>
+        <div class="card step reveal"><div><h3>Kartička</h3><p>Hodnocení a vzácnost se spočítají z výkonu, k tomu výběr designu. Pak přijde animace rozbalení balíčku.</p></div></div>
+      </div>
+    </div>
+    <div class="reveal" style="display:grid; gap:18px; justify-items:center">
+      <div class="card mock" style="width:100%; max-width:380px" aria-hidden="true">
+        <div class="label">Statistiky zápasu · vs. Sokol Brno · 3:1</div>
+        <div class="row field">
+          <div style="flex:1"><div class="label">Góly</div><div class="input">2</div></div>
+          <div style="flex:1"><div class="label">Asistence</div><div class="input">1</div></div>
+          <div style="flex:1"><div class="label">Minuty</div><div class="input">60</div></div>
+        </div>
+        <div class="ok">MVP zápasu · návrh vzácnosti: <b style="color:var(--violet-300)">Epic</b></div>
+      </div>
+      <div class="fc s-fut c-royal" style="--w:150px">
+        <div class="frame"></div><div class="face"><div class="ovr">88</div><div class="pos">ÚT</div><div class="pl"></div><div class="nm">BENEŠ</div>
+          <div class="st"><div><span>RCH</span><b>89</b></div><div><span>STŘ</span><b>86</b></div><div><span>PŘI</span><b>71</b></div><div><span>DRI</span><b>84</b></div><div><span>OBR</span><b>40</b></div><div><span>FYZ</span><b>72</b></div></div></div><div class="shine"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Design -->
+<section class="slide" id="design">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">04</span> Design kartiček</div>
+    <h2 class="reveal">Každá kartička originál</h2>
+    <p class="lead reveal">Přes 50 hotových designů v sadách Základ, Herní edice, Ozdobné rámy, Speciály, Chrome a Legendy. Nebo si vlastní kartu poskládáte z jednotlivých dílů, třeba v barvách klubu.</p>
+    <div class="grid g4">
+      <div class="card reveal"><h3>22 ozdobných rámů</h3><p>Rytina, filigrán, drahokamy, kované stříbro, karbon, mramor, holo fólie, dračí šupiny…</p></div>
+      <div class="card reveal"><h3>38 pozadí</h3><p>Reflektory, láva, vesmír, rychlostní čáry, lasery, retro mřížka, hřiště, síť brány…</p></div>
+      <div class="card reveal"><h3>Ozdoby přes rám</h3><p>Kouř, plameny, krystaly, blesky nebo konfety přesahují okraj karty. Každá ve 14 barevných kombinacích.</p></div>
+      <div class="card reveal"><h3>Efekty a detaily</h3><p>Refraktor a třpyt jako u sběratelských karet. Karta se naklání za prstem. Vlajka, znak klubu, podpis.</p></div>
+    </div>
+    <div class="cards reveal" style="margin-top:40px" aria-hidden="true">
+      <div class="fc s-shard c-neon" style="--w:120px"><div class="frame"></div><div class="face"><div class="ovr">82</div><div class="pos">OB</div><div class="pl"></div><div class="nm">KREJČÍ</div></div><div class="shine"></div></div>
+      <div class="fc s-crown c-icon" style="--w:120px"><div class="frame"></div><div class="face"><div class="ovr">93</div><div class="pos">ZÁ</div><div class="pl"></div><div class="nm sig">Horák</div></div><div class="shine"></div></div>
+      <div class="fc s-fut c-pitch" style="--w:120px"><div class="frame"></div><div class="face"><div class="ovr">79</div><div class="pos">BR</div><div class="pl"></div><div class="nm">MAREK</div></div><div class="shine"></div></div>
+      <div class="fc s-classic c-scream" style="--w:120px"><div class="frame"></div><div class="face"><div class="ovr">86</div><div class="pos">ÚT</div><div class="pl"></div><div class="nm">VESELÝ</div></div><div class="shine"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · AI Studio -->
+<section class="slide" id="ai">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">05</span> AI Studio</div>
+    <h2 class="reveal">Fotka jako z profi focení.<br>Rozhoduje člověk.</h2>
+    <p class="lead reveal">Umělá inteligence upraví fotku krok za krokem. Každý krok se uloží do historie a jde vrátit. Kdo si chce hrát, může pracovat na kopii kartičky.</p>
+    <div class="grid g4">
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg></div><h3>Výřez</h3><p>Ořez a přiblížení přesně do kartičky.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="5" r="2.4"/><path d="M5 9l7 2 7-2M12 11v5l-3 5M12 16l3 5"/></svg></div><h3>Póza, emoce, styl</h3><p>Oslava gólu, úsměv, komiks, anime, retro 90. léta…</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg></div><h3>Pozadí a stadion</h3><p>Odstranění pozadí i u kudrnatých vlasů, stadion za hráčem.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Příběh</h3><p>Krátký příběh hráče v češtině podle jeho statistik.</p></div>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card tint reveal"><h3>Jen se souhlasem</h3><p>AI se spustí až po souhlasu rodiče, s přehledem, kdo fotku zpracuje.</p></div>
+      <div class="card tint reveal"><h3>Historie kroků</h3><p>Původní fotka zůstává. Nepovedenou úpravu jde smazat nebo vrátit.</p></div>
+      <div class="card tint reveal"><h3>Měsíční kredity</h3><p>Každá úprava stojí reálné peníze, proto má měsíční limit. Nepovedená se nepočítá.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Rodiče a trenéři -->
+<section class="slide" id="pozvanky">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow reveal"><span class="n">06</span> Trenér a rodiče</div>
+      <h2 class="reveal">Pozvánka, výběr dítěte,<br>souhlas</h2>
+      <div class="steps">
+        <div class="card step reveal"><div><h3>Trenér pošle pozvánku</h3><p>Kód, odkaz nebo QR kód do skupiny rodičů. Kód jde kdykoli vyměnit nebo zrušit.</p></div></div>
+        <div class="card step reveal"><div><h3>Rodič vybere své dítě</h3><p>Ze soupisky týmu. Od té chvíle vidí všechny jeho kartičky, i ty starší.</p></div></div>
+        <div class="card step reveal"><div><h3>Souhlas se zveřejněním</h3><p>Bez něj kartičku dítěte nikdo nezveřejní. Odvolání souhlasu skryje vše okamžitě.</p></div></div>
+      </div>
+    </div>
+    <div class="card mock reveal" aria-hidden="true">
+      <div class="label">Pozvánka do týmu</div>
+      <div class="code">K7M2Q9XA</div>
+      <div class="field label" style="margin-top:18px">Které dítě je vaše?</div>
+      <div class="pick"><div class="num">9</div><div><div style="color:var(--cream-50)">Kuba Novák</div><div class="small">Útočník</div></div></div>
+      <div class="pick on"><div class="num">4</div><div><div style="color:var(--cream-50)">Ema Dvořáková</div><div class="small">Obránce</div></div></div>
+      <div class="pick"><div class="num">1</div><div><div style="color:var(--cream-50)">Tom Svoboda</div><div class="small">Brankář</div></div></div>
+      <div class="btn" style="margin-top:14px">Připojit se k dítěti</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Sbírka, sdílení, tisk, motivace -->
+<section class="slide" id="sbirka">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">07</span> Sbírka, sdílení a tisk</div>
+    <h2 class="reveal">Kartičky, které žijí dál</h2>
+    <div class="grid g3">
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></div><h3>Sbírka a album</h3><p>Všechny kartičky s filtry podle hráče, vzácnosti a typu a sezónní album.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg></div><h3>Sdílení</h3><p>Veřejný odkaz, QR kód, obrázek PNG. Zveřejnění je vždy vědomé rozhodnutí.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></div><h3>Tisk</h3><p>PDF na A4 po 9 nebo 4 kartách, samolepky a album. Ořezová čára přesně podle tvaru karty.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card t-violet reveal">
+        <span class="pill">Motivace</span>
+        <h3 style="margin-top:16px">Rozbalení balíčku, XP a úspěchy</h3>
+        <p>Nová kartička se otevírá z balíčku s efekty podle vzácnosti. Body za kartičky, zápasy a MVP. Odznaky jako První gól, Tvůrce hry nebo Kapitán.</p>
+      </div>
+      <div class="card reveal">
+        <h3>Vzácnost podle výkonu</h3>
+        <div class="rarity">
+          <span class="rar" style="color:#b9c0c8">Common</span>
+          <span class="rar" style="color:var(--pitch-300)">Uncommon</span>
+          <span class="rar" style="color:var(--sky-300)">Rare</span>
+          <span class="rar" style="color:var(--violet-300)">Epic</span>
+          <span class="rar" style="color:var(--gold-300)">Legendary</span>
+          <span class="rar" style="color:var(--rose-300)">Mythic</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Notifikace -->
+<section class="slide" id="notifikace">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow reveal"><span class="n">08</span> Notifikace</div>
+      <h2 class="reveal">Nic důležitého<br>neunikne</h2>
+      <p class="lead reveal">Na každém zařízení zvlášť, i když je aplikace zavřená. V aplikaci je k tomu zvoneček se schránkou zpráv. Každý typ upozornění jde vypnout.</p>
+      <div class="grid g2" style="margin-top:30px">
+        <div class="card reveal"><h3>Rodič</h3><p>Nová kartička dítěte od trenéra.</p></div>
+        <div class="card reveal"><h3>Trenér</h3><p>Rodič se připojil, dal nebo odvolal souhlas.</p></div>
+        <div class="card reveal"><h3>Klub</h3><p>Do klubu se připojil nový trenér.</p></div>
+        <div class="card reveal"><h3>Všichni</h3><p>Hotová AI úprava, skrytý obsah po nahlášení.</p></div>
+      </div>
+    </div>
+    <div class="reveal" style="display:flex; justify-content:center" aria-hidden="true">
+      <div class="phone">
+        <div style="font: 600 10px/1 var(--sans); letter-spacing:.18em; color:var(--violet-300); margin-top:24px">DNES</div>
+        <div style="font: 300 30px/1.1 var(--display); color:var(--cream-50); margin-top:8px">Notifikace</div>
+        <div class="notif" style="margin-top:18px"><div class="dot"></div><div><b>Nová kartička</b><span>Ema má novou kartičku od trenéra.</span></div></div>
+        <div class="notif"><div class="dot"></div><div><b>AI úprava je hotová</b><span>Kartička Emy má novou podobu.</span></div></div>
+        <div class="notif"><div class="dot" style="background:var(--cream-500); box-shadow:none"></div><div><b>Souhlas uložen</b><span>Trenér teď může kartičky zveřejnit.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Bezpečí -->
+<section class="slide" id="bezpeci">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">09</span> Bezpečí dětí</div>
+    <h2 class="reveal">Soukromí jako výchozí stav</h2>
+    <p class="lead reveal">Aplikaci používají děti, proto je všechno soukromé, dokud někdo vědomě nerozhodne jinak.</p>
+    <div class="grid g3">
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Rodič rozhoduje</h3><p>Účet do 15 let zakládá rodič. Bez jeho souhlasu nejde zveřejnit nic a AI se nespustí.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg></div><h3>Nahlášení a moderace</h3><p>U každé veřejné karty jde nahlásit obsah. Po třech nahlášeních se sám skryje až do rozhodnutí moderátora.</p></div>
+      <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div><h3>Data pod kontrolou</h3><p>Export všech dat a smazání účtu jedním krokem. Analytika až po souhlasu s cookies, žádná reklama.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Tarify -->
+<section class="slide" id="tarify">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">10</span> Tarify</div>
+    <h2 class="reveal">Teď zdarma pro všechny,<br>připraveno na předplatné</h2>
+    <p class="lead reveal">V režimu zdarma je všechno odemčené, jen AI úpravy mají měsíční limit. Placený režim se zapíná jedním přepínačem.</p>
+    <div class="grid g4">
+      <div class="card reveal"><span class="pill">Zdarma</span><div class="price">0 Kč</div><p>3 kartičky a 2 AI úpravy měsíčně, 3 hráči, základní designy.</p></div>
+      <div class="card tint reveal"><span class="pill">Premium</span><div class="price">149 Kč <small>/ měsíc</small></div><p>20 kartiček a 20 AI úprav, všechny designy, tisk, neomezeně hráčů.</p></div>
+      <div class="card reveal"><span class="pill">Team</span><div class="price">399 Kč <small>/ měsíc</small></div><p>50 kartiček a 50 AI úprav, neomezeně týmů, samolepky a album.</p></div>
+      <div class="card reveal"><span class="pill">Klub</span><div class="price">dohodou</div><p>Bez limitů, víc týmů, logo a barvy klubu na kartách.</p></div>
+    </div>
+    <p class="muted reveal" style="margin-top:20px">Roční předplatné = 2 měsíce zdarma (1 490 Kč / 3 990 Kč).</p>
+  </div>
+</section>
+
+<!-- 12 · Jak to funguje uvnitř -->
+<section class="slide" id="uvnitr">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">11</span> Jak to funguje uvnitř</div>
+    <h2 class="reveal">Web, cloud a AI služby</h2>
+    <p class="lead reveal">Nic neběží na domácím počítači. Aplikace je webová stránka, kterou jde nainstalovat na plochu telefonu. Data a výpočty jsou v cloudu.</p>
+    <div class="flow">
+      <div class="card node reveal"><h3>Telefon / počítač</h3><small>prohlížeč nebo nainstalovaná aplikace (PWA)</small></div>
+      <div class="arrow">→</div>
+      <div class="stack reveal">
+        <div class="card node" style="box-shadow: inset 0 0 0 1px rgb(224 173 78 / 0.35)"><h3>Webová aplikace</h3><small>Vercel – stránky, kreslení kartiček, PNG a PDF</small></div>
+        <div class="card node"><h3>Google Firebase</h3><small>přihlášení, databáze, fotky, serverové funkce, notifikace</small></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stack reveal">
+        <div class="card node"><h3>Replicate</h3><small>úpravy fotek, pozadí, stadion</small></div>
+        <div class="card node"><h3>Claude</h3><small>příběh hráče</small></div>
+        <div class="card node"><h3>Stripe</h3><small>platby předplatného</small></div>
+      </div>
+    </div>
+    <p class="muted reveal" style="margin-top:28px; max-width:72ch">Tajné klíče k AI službám a platbám zná jen server, do prohlížeče se nikdy nedostanou. Všechno, co stojí peníze nebo chrání děti (limity, souhlasy, pozvánky), hlídá server, ne aplikace v telefonu.</p>
+  </div>
+</section>
+
+<!-- 13 · Technika -->
+<section class="slide" id="technika">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="n">12</span> Pro vývojáře</div>
+    <h2 class="reveal">Technické řešení</h2>
+    <div class="tech">
+      <div class="card reveal">
+        <h3>Frontend</h3>
+        <ul>
+          <li><b>Next.js 16.2</b> (App Router), <b>React 19.2</b>, <b>TypeScript 5</b> strict</li>
+          <li>Přihlášení jen na klientu: <code>AuthProvider</code> → <code>useAuthStore</code>, ochrana stránek v <code>AppShell</code>, návrat přes <code>?next=</code></li>
+          <li><b>Zustand 5</b> (auth + doménové stores), <b>react-hook-form 7</b> + <b>Zod 4</b></li>
+          <li><b>Tailwind 4.3</b> + shadcn/ui (base-nova, Base UI 1.5), barvy v <code>oklch()</code>; <b>framer-motion 12</b> pro rozbalení balíčku</li>
+          <li><b>next-intl 4.13</b>, routing v <code>src/proxy.ts</code>, prefix <code>/cs</code> <code>/en</code></li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3>Vykreslování kartiček</h3>
+        <ul>
+          <li>Jediný renderer <code>CardPreview</code> (HTML/CSS) pro obrazovku, PNG i tisk</li>
+          <li><code>CardDesign</code> = tvar × rám × rozložení × paleta × pozadí × povrch (+ ozdoba, tón, záře), katalog v <code>cardDesign.ts</code></li>
+          <li>Tvary jako <code>clip-path</code> polygony v boxu 100×140 se <code>safeTop/safeBottom</code></li>
+          <li>Pozadí a ozdoby jako SVG data URI v barvách palety; <code>feTurbulence</code> a šum omezený na pás podél obrysu</li>
+          <li>Náklon za prstem přes registrované CSS vlastnosti <code>--rx/--ry/--gx/--gy</code></li>
+          <li><b>html-to-image</b> (pixelRatio 3) → Storage; <b>jsPDF 4</b> s ořezem podle <code>shapeOutline</code></li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3>Data a pravidla</h3>
+        <ul>
+          <li><b>Cloud Firestore</b>: <code>users/{uid}/players</code>, <code>teams</code>, <code>matches/…/playerStats</code>, <code>cards</code>, <code>clubs</code>, <code>invites</code></li>
+          <li>Veškerý přístup přes <code>firebaseServices.ts</code>; tvary dokumentů v <code>src/types</code></li>
+          <li>Rules podle vztahů: <code>coachId</code>, <code>guardianIds</code> (kopie na kartách), členství v klubu</li>
+          <li><code>publishAllowed()</code>: hráč s rodiči jde zveřejnit jen s <code>publicConsent</code>; ochrana polí <code>moderation</code>, limitů a předplatného</li>
+          <li>Realtime listener jen během AI úlohy (<code>aiStatus</code>)</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3>Cloud Functions</h3>
+        <ul>
+          <li><b>firebase-functions 6.6</b> (v2), Node 22, <b>firebase-admin 12</b>; region <code>europe-west1</code> v <code>options.ts</code> importovaném jako první</li>
+          <li><code>createCard</code>: limit kartiček v transakci, při duplikaci kopie obrázků</li>
+          <li><code>roles.ts</code>: pozvánky (<code>invites/{kód}</code>), připojení rodiče, souhlas</li>
+          <li><code>syncProgress</code> (XP, úspěchy), <code>reportContent</code>/<code>moderateContent</code> (auto-skrytí po 3 nahlášeních, hash IP)</li>
+          <li><code>deleteAccount</code> (výmaz podle GDPR), trigger <code>onCardDeleted</code> uklidí Storage</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3>AI</h3>
+        <ul>
+          <li><b>Replicate 1</b>: <code>google/nano-banana</code> (póza, emoce, styl), <code>bria/remove-background</code>, <code>sczhou/codeformer</code>, <code>stability-ai/sdxl</code> (stadion 768×1024)</li>
+          <li><b>Sharp 0.35</b>: měkčení hran výřezu jen dovnitř, vlasy zůstávají</li>
+          <li><b>@anthropic-ai/sdk</b>, <code>claude-opus-5-5</code>: příběh hráče s náhradním textem na serveru</li>
+          <li><code>startJob</code>: kontrola souhlasu, kredit v transakci, vrácení při chybě; historie 12 verzí fotky</li>
+          <li>Klíče jako <code>defineSecret</code>, deklarované v každé funkci</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h3>Notifikace, platby, provoz</h3>
+        <ul>
+          <li><b>FCM</b>: token pro každé zařízení v <code>users/{uid}/fcmTokens</code>, <code>sendEachForMulticast</code>, úklid mrtvých tokenů; schránka <code>notifications</code>; <code>public/sw.js</code></li>
+          <li><b>Stripe 23</b>: Checkout, Customer Portal, webhook zrcadlí předplatné; <code>BILLING_MODE</code> free/paid, <code>effectiveTier()</code></li>
+          <li>GDPR: <code>ConsentGate</code> + <code>LEGAL_VERSION</code>, věk 15, souhlas s AI, cookies před Analytics</li>
+          <li>Hosting <b>Vercel</b>, CSP v <code>next.config.ts</code>; E2E test rolí na Firebase emulátorech (73 kontrol)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const dots = document.querySelector(".dots");
+  const counter = document.querySelector(".counter");
+  const hint = document.querySelector(".hint");
+  const pad = (n) => String(n).padStart(2, "0");
+  slides.forEach((s, i) => {
+    const a = document.createElement("a");
+    a.href = "#" + s.id;
+    a.setAttribute("aria-label", "Snímek " + (i + 1));
+    dots.append(a);
+  });
+  let current = 0;
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add("in");
+      current = slides.indexOf(e.target);
+      dots.querySelectorAll("a").forEach((d, i) => d.classList.toggle("on", i === current));
+      counter.innerHTML = `<b>${pad(current + 1)}</b> / ${pad(slides.length)}`;
+      if (current > 0) hint.style.opacity = "0";
+    }
+  }, { threshold: 0.5 });
+  slides.forEach((s) => io.observe(s));
+  const go = (i) => slides[Math.max(0, Math.min(slides.length - 1, i))].scrollIntoView();
+  addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(current + 1); }
+    else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === "End") { e.preventDefault(); go(slides.length - 1); }
+    else if (e.key === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+  });
+</script>
+</body>
+</html>

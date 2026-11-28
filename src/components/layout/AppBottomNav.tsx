@@ -10,23 +10,35 @@ import {
   Trophy,
   Building2,
   Shield,
+  HeartHandshake,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
+import type { UserRole } from "@/types";
 
-const items = [
-  { href: "/dashboard", label: "Přehled", icon: LayoutDashboard },
-  { href: "/players", label: "Hráči", icon: Users },
-  { href: "/cards", label: "Kartičky", icon: CreditCard },
-  { href: "/studio", label: "Studio", icon: Sparkles },
-  { href: "/achievements", label: "Úspěchy", icon: Trophy },
-];
+const dashboard = { href: "/dashboard", label: "Přehled", icon: LayoutDashboard };
+const players = { href: "/players", label: "Hráči", icon: Users };
+const cards = { href: "/cards", label: "Kartičky", icon: CreditCard };
+const studio = { href: "/studio", label: "Studio", icon: Sparkles };
+const achievements = { href: "/achievements", label: "Úspěchy", icon: Trophy };
+const children = { href: "/children", label: "Děti", icon: HeartHandshake };
+const teams = { href: "/teams", label: "Týmy", icon: UsersRound };
+
+// Five slots on a phone: each role gets the pages it uses most.
+const BY_ROLE: Partial<Record<UserRole, (typeof dashboard)[]>> = {
+  parent: [dashboard, children, cards, studio, achievements],
+  coach: [dashboard, teams, players, cards, studio],
+  clubAdmin: [dashboard, teams, players, cards],
+};
+const DEFAULT = [dashboard, players, cards, studio, achievements];
 
 export function AppBottomNav() {
   const pathname = usePathname();
   const params = useParams();
   const locale = (params?.locale as string) ?? "cs";
   const role = useAuthStore((s) => s.user?.role);
+  const items = (role && BY_ROLE[role]) || DEFAULT;
 
   const roleItem =
     role === "superAdmin"

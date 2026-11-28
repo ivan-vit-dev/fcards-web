@@ -9,7 +9,8 @@ import { PrintFormatSelector } from "@/components/print/PrintFormatSelector";
 import { CardSelectionGrid } from "@/components/print/CardSelectionGrid";
 import { useAuthStore } from "@/store/authStore";
 import { useCardsStore, usePlayersStore } from "@/store/appStore";
-import { getCards, getPlayers, incrementCardPrintCount } from "@/lib/firebaseServices";
+import { getCards, getChildrenCards, getMyChildren, getPlayers, incrementCardPrintCount } from "@/lib/firebaseServices";
+import type { Card, Player } from "@/types";
 import { exportCardsToPDF, PRINT_FORMATS, type PrintFormat } from "@/lib/printEngine";
 import { resolveDesign, shapeOutline } from "@/lib/cardDesign";
 import { TIER_LABELS, canPrint, canUsePrintFormat, effectiveTier } from "@/lib/subscriptionEngine";
@@ -46,10 +47,16 @@ function PrintCenter() {
   const uid = user?.uid;
   useEffect(() => {
     if (!uid) return;
-    Promise.all([getCards(uid), getPlayers(uid)])
-      .then(([c, p]) => {
-        setCards(c);
-        setPlayers(p);
+    // Own cards plus the cards of children the user is linked to as a parent.
+    Promise.all([
+      getCards(uid),
+      getPlayers(uid),
+      getChildrenCards(uid).catch(() => [] as Card[]),
+      getMyChildren(uid).catch(() => [] as Player[]),
+    ])
+      .then(([c, p, kidCards, kids]) => {
+        setCards([...c, ...kidCards.filter((k) => !c.some((x) => x.id === k.id))]);
+        setPlayers([...p, ...kids.filter((k) => !p.some((x) => x.id === k.id))]);
       })
       .catch((err) => {
         console.warn("[PrintPage]", err);

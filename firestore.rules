@@ -31,15 +31,38 @@ service cloud.firestore {
              && request.resource.data.get('isPublic', false) == true);
     }
 
+    // Roles a user may pick for themselves (superAdmin is assigned by an admin only).
+    function isSelfRole(role) {
+      return role in ['player', 'parent', 'coach', 'clubAdmin'];
+    }
+
+    // A player linked to parents (guardianIds) may be published only with a parent's consent.
+    function publishAllowed(player) {
+      return player.get('guardianIds', []).size() == 0 || player.get('publicConsent', null) != null;
+    }
+
+    function isClubOwner(clubId) {
+      return isSignedIn() && clubId != null
+        && get(/databases/$(database)/documents/clubs/$(clubId)).data.ownerId == request.auth.uid;
+    }
+
+    function isClubMember(clubId) {
+      return isSignedIn() && clubId != null && (
+        isClubOwner(clubId)
+        || request.auth.uid in get(/databases/$(database)/documents/clubs/$(clubId)).data.get('memberIds', [])
+      );
+    }
+
     // ─── Users ────────────────────────────────────────────────────────────────
 
     // role and subscriptionTier are privileged: users start as free players and
     // only a superAdmin (or the console / a payment webhook) may change them.
     // AI credit counters, XP and level are written only by Cloud Functions (admin SDK).
+    // role: users pick their own (player/parent/coach/clubAdmin); only an admin grants superAdmin.
     match /users/{uid} {
       allow read:   if isUser(uid) || isSuperAdmin();
       allow create: if isUser(uid)
-        && request.resource.data.role == 'player'
+        && isSelfRole(request.resource.data.role)
         && request.resource.data.subscriptionTier == 'free'
         && request.resource.data.get('aiCreditsUsedThisMonth', 0) == 0
         && !('aiCreditsMonth' in request.resource.data)
@@ -52,35 +75,67 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         || (isUser(uid)
             && !request.resource.data.diff(resource.data).affectedKeys()
-                .hasAny(['role', 'subscriptionTier', 'aiCreditsUsedThisMonth', 'aiCreditsMonth', 'xp', 'level',
-                         'cardsGeneratedThisMonth', 'cardsMonth', 'stripeCustomerId', 'subscription']));
+                .hasAny(['subscriptionTier', 'aiCreditsUsedThisMonth', 'aiCreditsMonth', 'xp', 'level',
+                         'cardsGeneratedThisMonth', 'cardsMonth', 'stripeCustomerId', 'subscription', 'clubId'])
+            && (request.resource.data.role == resource.data.role
+                || (isSelfRole(request.resource.data.role) && resource.data.role != 'superAdmin')));
       allow delete: if isSuperAdmin();
+    }
+
+    // Push tokens, one doc per device (id = token); Cloud Functions read them to send pushes.
+    match /users/{uid}/fcmTokens/{token} {
+      allow read, delete: if isUser(uid);
+      allow create, update: if isUser(uid) && request.resource.data.keys().hasOnly(['createdAt', 'userAgent']);
+    }
+
+    // Notification inbox: written by Cloud Functions; the user marks items read or deletes them.
+    match /users/{uid}/notifications/{id} {
+      allow read, delete: if isUser(uid);
+      allow update: if isUser(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create: if false;
     }
 
     // ─── Players ──────────────────────────────────────────────────────────────
 
+    // guardianIds / guardianNames / publicConsent are written only by Cloud Functions
+    // (acceptInvite, removeGuardian, setPublicConsent). Parents linked to the player can read it.
     match /users/{uid}/players/{playerId} {
-      allow read:   if isUser(uid) || resource.data.isPublic == true || isSuperAdmin();
-      allow create: if isUser(uid) && !('moderation' in request.resource.data);
-      allow update: if isUser(uid) && respectsModeration();
+      allow read:   if isUser(uid) || resource.data.isPublic == true || isSuperAdmin()
+        || (isSignedIn() && request.auth.uid in resource.data.get('guardianIds', []));
+      allow create: if isUser(uid)
+        && !request.resource.data.keys().hasAny(['moderation', 'guardianIds', 'guardianNames', 'publicConsent']);
+      allow update: if isUser(uid) && respectsModeration()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['guardianIds', 'guardianNames', 'publicConsent'])
+        && (request.resource.data.get('isPublic', false) != true || publishAllowed(resource.data));
       allow delete: if isUser(uid);
     }
 
-    // Collection group — allows public player search by slug across all users
+    // Collection group — public player search by slug; a parent's "my children" list
     match /{path=**}/players/{playerId} {
       allow read: if resource.data.isPublic == true
-        || (isSignedIn() && resource.data.userId == request.auth.uid);
+        || (isSignedIn() && resource.data.userId == request.auth.uid)
+        || (isSignedIn() && request.auth.uid in resource.data.get('guardianIds', []));
     }
 
     // ─── Teams ────────────────────────────────────────────────────────────────
 
+    // memberIds (linked parents) and inviteCode are written only by Cloud Functions. A coach may
+    // put the team into a club only if they belong to it; the club's owner can read its teams.
     match /teams/{teamId} {
       allow read: if isSignedIn() && (
         resource.data.coachId == request.auth.uid
         || request.auth.uid in resource.data.memberIds
+        || isClubOwner(resource.data.get('clubId', null))
       );
-      allow create: if isSignedIn() && request.resource.data.coachId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.coachId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.coachId == request.auth.uid
+        && request.resource.data.get('memberIds', []).size() == 0
+        && !('inviteCode' in request.resource.data)
+        && (request.resource.data.get('clubId', null) == null || isClubMember(request.resource.data.clubId));
+      allow update: if isSignedIn() && resource.data.coachId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['memberIds', 'inviteCode', 'coachId'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['clubId'])
+            || request.resource.data.get('clubId', null) == null
+            || isClubMember(request.resource.data.clubId));
       allow delete: if isSignedIn() && resource.data.coachId == request.auth.uid;
 
       match /members/{memberId} {
@@ -110,13 +165,20 @@ service cloud.firestore {
     match /cards/{cardId} {
       allow read: if resource.data.isPublic == true
         || (isSignedIn() && resource.data.userId == request.auth.uid)
+        || (isSignedIn() && request.auth.uid in resource.data.get('guardianIds', []))
         || isSuperAdmin();
 
       // Created only by the createCard Cloud Function (enforces the monthly card limit).
       allow create: if false;
 
-      // Owner gets full update (except moderation); any signed-in user may increment shareCount on public cards
-      allow update: if (isSignedIn() && resource.data.userId == request.auth.uid && respectsModeration())
+      // Owner gets full update (except moderation and guardianIds; publishing needs a parent's
+      // consent when the player has parents linked); any signed-in user may increment
+      // shareCount on public cards
+      allow update: if (isSignedIn() && resource.data.userId == request.auth.uid && respectsModeration()
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['guardianIds'])
+            && (request.resource.data.get('isPublic', false) != true
+                || resource.data.get('isPublic', false) == true
+                || publishAllowed(get(/databases/$(database)/documents/users/$(resource.data.userId)/players/$(resource.data.playerId)).data)))
         || (isSignedIn() && resource.data.isPublic == true
             && request.resource.data.diff(resource.data)
                 .affectedKeys().hasOnly(['shareCount', 'updatedAt'])
@@ -168,14 +230,25 @@ service cloud.firestore {
 
     // ─── Clubs ────────────────────────────────────────────────────────────────
 
+    // Coaches join through the club's invite (acceptInvite); the owner may remove them
+    // (memberIds) but not forge the invite code or hand the club over.
     match /clubs/{clubId} {
       allow read: if isSuperAdmin() || (isSignedIn() && (
         resource.data.ownerId == request.auth.uid
-        || request.auth.uid in resource.data.memberIds
+        || request.auth.uid in resource.data.get('memberIds', [])
       ));
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.get('memberIds', []).size() == 0
+        && !('inviteCode' in request.resource.data);
+      allow update: if isSignedIn() && resource.data.ownerId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['inviteCode', 'ownerId']);
       allow delete: if isSuperAdmin();
+    }
+
+    // ─── Invite codes (Cloud Functions only) ──────────────────────────────────
+
+    match /invites/{code} {
+      allow read, write: if false;
     }
   }
 }

@@ -9,7 +9,12 @@ import {
   Sparkles,
   TrendingUp,
   Plus,
+  HeartHandshake,
+  Printer,
+  UsersRound,
+  Building2,
 } from "lucide-react";
+import type { UserRole } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuthStore } from "@/store/authStore";
@@ -46,6 +51,28 @@ const quickActions = [
     description: "Přizpůsob kartičky pomocí umělé inteligence",
   },
 ];
+
+// Each role starts with the four things it does most.
+const ROLE_ACTIONS: Partial<Record<UserRole, typeof quickActions>> = {
+  parent: [
+    { href: "/children", label: "Moje děti", icon: HeartHandshake, description: "Kartičky dětí z týmu a souhlas se zveřejněním" },
+    quickActions[0],
+    { href: "/print", label: "Tisk", icon: Printer, description: "Vytiskněte kartičky dětí do alba" },
+    quickActions[3],
+  ],
+  coach: [
+    { href: "/teams", label: "Moje týmy", icon: UsersRound, description: "Soupiska, pozvánka pro rodiče, zápasy" },
+    quickActions[2],
+    { href: "/players/new", label: "Nový hráč", icon: Users, description: "Doplňte hráče na soupisku" },
+    quickActions[0],
+  ],
+  clubAdmin: [
+    { href: "/settings/club", label: "Klub", icon: Building2, description: "Týmy, trenéři, sezóny a branding" },
+    { href: "/teams", label: "Týmy", icon: UsersRound, description: "Vlastní týmy klubu" },
+    quickActions[2],
+    quickActions[0],
+  ],
+};
 
 const tierLabelMap: Record<string, string> = {
   bronze: "Bronzová",
@@ -115,7 +142,7 @@ export default function DashboardPage() {
           Rychlé akce
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {quickActions.map(({ href, label, icon: Icon, description }) => (
+          {((user && ROLE_ACTIONS[user.role]) || quickActions).map(({ href, label, icon: Icon, description }) => (
             <Link key={href} href={`/${locale}${href}`}>
               <div className="bg-card border border-border rounded-xl p-4 hover:border-primary/40 hover:bg-muted/30 transition-all h-full space-y-2 cursor-pointer">
                 <div className="h-9 w-9 rounded-lg gradient-brand flex items-center justify-center">

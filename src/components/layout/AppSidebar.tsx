@@ -15,6 +15,7 @@ import {
   Swords,
   Building2,
   Shield,
+  HeartHandshake,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -38,6 +39,11 @@ export function AppSidebar() {
   const params = useParams();
   const locale = (params?.locale as string) ?? "cs";
   const { user, logout } = useAuthStore();
+  // Parents get their children right under the dashboard.
+  const items =
+    user?.role === "parent"
+      ? [navItems[0], { href: "/children", label: "Moje děti", icon: HeartHandshake }, ...navItems.slice(1)]
+      : navItems;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -60,7 +66,7 @@ export function AppSidebar() {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const fullHref = `/${locale}${href}`;
           const active = pathname.startsWith(fullHref);
           return (

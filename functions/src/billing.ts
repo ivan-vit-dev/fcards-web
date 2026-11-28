@@ -9,6 +9,7 @@
 // the API on every event (events can arrive out of order) and mirrors it onto users/{uid}:
 // `subscriptionTier` + `subscription`. Both are privileged fields in firestore.rules.
 
+import "./options"; // first: region for the functions below
 import * as admin from "firebase-admin";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { defineInt, defineSecret, defineString } from "firebase-functions/params";
@@ -43,7 +44,7 @@ export function effectiveTier(user: FirebaseFirestore.DocumentData): string {
 }
 
 const db = () => admin.firestore();
-const { FieldValue, Timestamp } = admin.firestore;
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 const stripe = () => new Stripe(STRIPE_SECRET_KEY.value());
 
 function requirePaidMode() {

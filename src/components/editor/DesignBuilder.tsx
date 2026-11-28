@@ -17,6 +17,7 @@ import {
   type OverlayToneId,
   PALETTES,
   PATTERNS,
+  PATTERN_GROUPS,
   PHOTO_FILTERS,
   SHAPES,
   type AuraId,
@@ -31,7 +32,6 @@ import {
   type FinishId,
   type FrameId,
   type LayoutId,
-  type PatternId,
   type ShapeId,
 } from "@/lib/cardDesign";
 import { CardPreview } from "@/components/card/CardPreview";
@@ -196,14 +196,19 @@ export function DesignBuilder({ card, player, design, locked, locale, onChange }
         )}
       </Section>
 
-      <Section title="Pozadí">
-        <div className="grid grid-cols-4 gap-2">
-          {(Object.keys(PATTERNS) as PatternId[]).map((id) => (
-            <Option key={id} active={design.pattern === id} label={PATTERNS[id].nameCs} title={PATTERNS[id].descriptionCs} onClick={() => onChange({ pattern: id })}>
-              <div className="w-8 h-11 rounded" style={{ background: PATTERNS[id].css(palette) }} />
-            </Option>
-          ))}
-        </div>
+      <Section title="Pozadí" hint="Kreslí se v barvách karty. Stadion z AI Studia leží nad ním.">
+        {PATTERN_GROUPS.map((group) => (
+          <div key={group.nameCs} className="space-y-1.5">
+            <p className="text-[11px] font-medium text-muted-foreground">{group.nameCs}</p>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+              {group.ids.map((id) => (
+                <Option key={id} active={design.pattern === id} label={PATTERNS[id].nameCs} title={PATTERNS[id].descriptionCs} onClick={() => onChange({ pattern: id })}>
+                  <div className="w-10 h-14 rounded" style={{ background: PATTERNS[id].css(palette) }} />
+                </Option>
+              ))}
+            </div>
+          </div>
+        ))}
       </Section>
 
       <Section title="Rám">

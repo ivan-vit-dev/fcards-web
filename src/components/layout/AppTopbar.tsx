@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { auth } from "@/lib/firebase";
 import { useAuthStore } from "@/store/authStore";
 import { getXPToNextLevel } from "@/lib/utils";
+import { NotificationBell } from "./NotificationBell";
 
 export function AppTopbar() {
   const { user, logout } = useAuthStore();
@@ -71,6 +72,8 @@ export function AppTopbar() {
         <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
         <span className="sr-only">Přepnout téma</span>
       </Button>
+
+      {user && <NotificationBell uid={user.uid} locale={locale} />}
 
       {/* User menu */}
       <DropdownMenu>

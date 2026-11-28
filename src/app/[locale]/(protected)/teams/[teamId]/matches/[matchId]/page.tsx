@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Layers } from "lucide-react";
+import { TeamCardsDialog } from "@/components/match/TeamCardsDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatsEntryForm } from "@/components/match/StatsEntryForm";
@@ -44,6 +45,7 @@ export default function MatchDetailPage() {
   const [match, setMatch] = useState<Match | null>(null);
   const [statsMap, setStatsMap] = useState<Record<string, PlayerMatchStats>>({});
   const [loading, setLoading] = useState(true);
+  const [teamCardsOpen, setTeamCardsOpen] = useState(false);
 
   const rosterPlayers = players.filter((p) => p.teamId === teamId);
 
@@ -156,9 +158,25 @@ export default function MatchDetailPage() {
 
       {/* Per-player stats */}
       <div className="space-y-4">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-          Statistiky hráčů ({rosterPlayers.length})
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Statistiky hráčů ({rosterPlayers.length})
+          </h2>
+          {rosterPlayers.length > 0 && (
+            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setTeamCardsOpen(true)}>
+              <Layers className="h-3.5 w-3.5" />
+              Kartičky pro celý tým
+            </Button>
+          )}
+        </div>
+        <TeamCardsDialog
+          open={teamCardsOpen}
+          onOpenChange={setTeamCardsOpen}
+          locale={locale}
+          match={match}
+          players={rosterPlayers}
+          stats={statsMap}
+        />
 
         {rosterPlayers.length === 0 ? (
           <div className="border border-dashed border-border rounded-xl p-8 text-center space-y-3">

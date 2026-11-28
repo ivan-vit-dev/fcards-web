@@ -43,6 +43,7 @@ import {
   deleteCard,
   duplicateCard,
   getPlayerDoc,
+  canPublish,
 } from "@/lib/firebaseServices";
 import { CARD_TYPE_LABELS } from "@/lib/cardEngine";
 import { useShare } from "@/hooks/use-share";
@@ -94,7 +95,8 @@ export default function CardDetailPage() {
       .then(async (c) => {
         if (!c) return;
         setCard(c);
-        setPlayer(await getPlayerDoc(user.uid, c.playerId));
+        // The player lives in the card owner's account (a parent views their child's card).
+        setPlayer(await getPlayerDoc(c.userId, c.playerId));
       })
       .catch((err) => console.warn("[CardDetail]", err))
       .finally(() => setLoading(false));
@@ -196,12 +198,16 @@ export default function CardDetailPage() {
     );
   }
 
+  // A parent sees their child's card read-only; only the owner edits, deletes or publishes.
+  const isOwner = card.userId === user?.uid;
+  const publishAllowed = canPublish(player);
+
   return (
     <div className="max-w-2xl space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href={`/${locale}/cards`}>
+          <Link href={`/${locale}/${isOwner ? "cards" : "children"}`}>
             <Button variant="ghost" size="icon" className="h-9 w-9">
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -229,6 +235,7 @@ export default function CardDetailPage() {
               </Button>
             </Link>
           )}
+          {isOwner && (<>
           <Link href={`/${locale}/studio?cardId=${card.id}`} title="AI Studio">
             <Button variant="ghost" size="icon" className="h-9 w-9">
               <Sparkles className="h-4 w-4" />
@@ -258,6 +265,7 @@ export default function CardDetailPage() {
           >
             <Trash2 className="h-4 w-4" />
           </Button>
+          </>)}
           <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -363,7 +371,19 @@ export default function CardDetailPage() {
             </div>
           </div>
 
-          {/* Visibility toggle */}
+          {/* Visibility toggle (owner); parents decide through their consent in Moje děti */}
+          {!isOwner ? (
+            <div className="flex items-start gap-3 p-3.5 rounded-xl border border-border">
+              {card.isPublic ? <Globe className="h-4 w-4 text-primary shrink-0 mt-0.5" /> : <Lock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />}
+              <div className="text-sm">
+                <p className="font-medium">{card.isPublic ? "Kartička je veřejná" : "Kartička je soukromá"}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Kartičku spravuje trenér. O zveřejnění rozhodujete souhlasem v sekci{" "}
+                  <Link href={`/${locale}/children`} className="text-primary hover:underline">Moje děti</Link>.
+                </p>
+              </div>
+            </div>
+          ) : (<>
           <div
             className={`w-full flex items-center gap-3 p-3.5 rounded-xl border transition-colors ${
               card.isPublic
@@ -387,10 +407,16 @@ export default function CardDetailPage() {
             <Switch
               id="card-public"
               checked={card.isPublic}
-              disabled={card.moderation?.hidden}
+              disabled={card.moderation?.hidden || (!card.isPublic && !publishAllowed)}
               onCheckedChange={() => handleTogglePublic()}
             />
           </div>
+          {!publishAllowed && !card.isPublic && (
+            <p className="text-xs text-muted-foreground -mt-2">
+              Hráč má připojené rodiče, zveřejnit jde až s jejich souhlasem. Rodič ho udělí ve své aplikaci (Moje děti).
+            </p>
+          )}
+          </>)}
           {card.moderation?.hidden && <ModerationNotice what="Kartičku" reason={card.moderation.reason} />}
           <AlertDialog open={publishOpen} onOpenChange={setPublishOpen}>
             <AlertDialogContent>
@@ -423,7 +449,7 @@ export default function CardDetailPage() {
             </Link>
           )}
 
-          <div className="pt-2 border-t border-border">
+          {isOwner && <div className="pt-2 border-t border-border">
             <Button
               variant="outline"
               size="sm"
@@ -433,7 +459,7 @@ export default function CardDetailPage() {
               <Trash2 className="h-3.5 w-3.5" />
               Smazat kartičku
             </Button>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

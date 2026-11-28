@@ -1123,7 +1123,343 @@ export const PATTERNS: Record<PatternId, { nameCs: string; descriptionCs: string
           noise("ex", { freq: "0.03", seed: 6, gain: 6, bias: -3.6, color: p.accent2, opacity: 0.4, octaves: 2 })
       ),
   },
+
+  // ── Světla a linky ──
+  speed: { nameCs: "Rychlost", descriptionCs: "Rychlostní čáry z obou stran", css: (p) => art(p, speedLines(p)) },
+  lasers: { nameCs: "Lasery", descriptionCs: "Zářící laserové paprsky přes sebe", css: (p) => art(p, laserBeams(p)) },
+  lightleak: { nameCs: "Světelný únik", descriptionCs: "Teplé prosvícení jako na filmu", css: (p) => art(p, lightLeak(p)) },
+  bokeh: { nameCs: "Bokeh", descriptionCs: "Rozostřená světla v pozadí", css: (p) => art(p, bokeh(p)) },
+  brush: { nameCs: "Tahy štětcem", descriptionCs: "Velké barevné tahy štětcem", css: (p) => art(p, brushStrokes(p)) },
+  smudge: { nameCs: "Šmouhy", descriptionCs: "Rozmazané barevné šmouhy", css: (p) => art(p, smudges(p)) },
+  stripes: { nameCs: "Šikmé pruhy", descriptionCs: "Sportovní šikmé pruhy", css: (p) => art(p, diagonalStripes(p)) },
+  sash: { nameCs: "Šerpa", descriptionCs: "Široký šikmý pás jako na dresu", css: (p) => art(p, sash(p)) },
+  chevrons: { nameCs: "Šipky", descriptionCs: "Šipky mířící vzhůru", css: (p) => art(p, chevrons(p)) },
+  rings: { nameCs: "Kruhy", descriptionCs: "Soustředné kruhy za hráčem", css: (p) => art(p, rings(p)) },
+  spotlight: { nameCs: "Reflektor", descriptionCs: "Kužel světla shora v tmě", css: (p) => art(p, spotlight(p)) },
+  sunburst: { nameCs: "Paprsky", descriptionCs: "Paprsky ze středu za hráčem", css: (p) => art(p, sunburst(p)) },
+  glitch: { nameCs: "Glitch", descriptionCs: "Rozhozený digitální obraz", css: (p) => art(p, glitch(p)) },
+  waves: { nameCs: "Vlny", descriptionCs: "Plynulé hedvábné vlny", css: (p) => art(p, silkWaves(p)) },
+  synthgrid: { nameCs: "Retro mřížka", descriptionCs: "Neonová mřížka a slunce z 80. let", css: (p) => art(p, synthGrid(p)) },
+  topo: { nameCs: "Vrstevnice", descriptionCs: "Linky jako na mapě", css: (p) => art(p, topoLines(p)) },
+  prism: { nameCs: "Duha", descriptionCs: "Světlo rozložené hranolem", css: (p) => art(p, prismBeam(p)) },
+  glass: { nameCs: "Rozbité sklo", descriptionCs: "Praskliny ve skle", css: (p) => art(p, brokenGlass(p)) },
+  pitch: { nameCs: "Hřiště", descriptionCs: "Čáry fotbalového hřiště", css: (p) => art(p, pitchLines(p)) },
+  goalnet: { nameCs: "Síť brány", descriptionCs: "Síť fotbalové brány", css: (p) => art(p, goalNet(p)) },
 };
+
+/** Groups for the background picker (anything not listed falls into the first group). */
+export const PATTERN_GROUPS: { nameCs: string; ids: PatternId[] }[] = [
+  {
+    nameCs: "Základní",
+    ids: ["clean", "mesh", "beams", "facets", "number", "lava", "spiral", "smoke", "marble", "ribbons", "streaks", "crystal", "neonburst", "swirl", "flames", "grunge", "cosmos", "explosion"],
+  },
+  {
+    nameCs: "Světla a linky",
+    ids: ["speed", "lasers", "lightleak", "bokeh", "spotlight", "sunburst", "rings", "prism", "waves", "topo", "synthgrid", "glitch"],
+  },
+  { nameCs: "Pruhy a tahy", ids: ["stripes", "sash", "chevrons", "brush", "smudge", "glass"] },
+  { nameCs: "Fotbal", ids: ["pitch", "goalnet"] },
+];
+
+// ── Light & line backgrounds (SVG in the 300 × 420 art box, palette colours) ──
+
+const n0 = (v: number) => +v.toFixed(1);
+const blur = (id: string, sd: number) =>
+  `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
+
+function speedLines(p: Palette): string {
+  const r = rng(41);
+  let s =
+    `<defs><linearGradient id="r2l" x1="1" x2="0"><stop offset="0" stop-color="${p.accent2}"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></linearGradient>` +
+    `<linearGradient id="l2r" x1="0" x2="1"><stop offset="0" stop-color="${p.accent2}"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></linearGradient>` +
+    `<radialGradient id="sg" cx="0.5" cy="0.42" r="0.55"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.5"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient>${blur("sb", 1.2)}</defs>` +
+    `<rect width="300" height="420" fill="url(#sg)"/><g filter="url(#sb)">`;
+  for (let i = 0; i < 70; i++) {
+    const y = r() * 420;
+    const len = 60 + r() * 200;
+    const h = 0.6 + Math.pow(r(), 3) * 6;
+    const fromRight = r() < 0.5;
+    s += `<rect x="${n0(fromRight ? 300 - len : 0)}" y="${n0(y)}" width="${n0(len)}" height="${n0(h)}" fill="url(#${fromRight ? "r2l" : "l2r"})" opacity="${n0(0.25 + r() * 0.75)}"/>`;
+  }
+  return s + "</g>";
+}
+
+function laserBeams(p: Palette): string {
+  const r = rng(7);
+  const colors = [p.accent2, p.accent, "white"];
+  let beams = "";
+  for (let i = 0; i < 11; i++) {
+    const fromLeft = i % 2 === 0;
+    const x1 = fromLeft ? -20 : 320;
+    const y1 = 300 + r() * 160;
+    const x2 = fromLeft ? 180 + r() * 160 : -40 + r() * 160;
+    const c = colors[i % colors.length];
+    beams += `<line x1="${x1}" y1="${n0(y1)}" x2="${n0(x2)}" y2="-20" stroke="${c}" stroke-width="${n0(1 + r() * 2.2)}" stroke-linecap="round"/>`;
+  }
+  return (
+    `<defs>${GLOW_FILTER("lz", 4)}<radialGradient id="lg" cx="0.5" cy="1" r="0.8"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.45"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient></defs>` +
+    `<rect width="300" height="420" fill="url(#lg)"/><g filter="url(#lz)" opacity="0.9">${beams}</g>`
+  );
+}
+
+function lightLeak(p: Palette): string {
+  return (
+    `<defs>${blur("lk", 38)}</defs><g filter="url(#lk)">` +
+    `<ellipse cx="10" cy="60" rx="120" ry="90" fill="oklch(0.78 0.17 55)" opacity="0.85"/>` +
+    `<ellipse cx="300" cy="150" rx="90" ry="160" fill="oklch(0.68 0.21 10)" opacity="0.65"/>` +
+    `<ellipse cx="60" cy="400" rx="150" ry="70" fill="${p.accent2}" opacity="0.7"/>` +
+    `<ellipse cx="230" cy="20" rx="110" ry="50" fill="oklch(0.95 0.08 95)" opacity="0.7"/></g>`
+  );
+}
+
+function bokeh(p: Palette): string {
+  const r = rng(23);
+  let s = `<defs>${blur("bk1", 1.5)}${blur("bk2", 4)}${blur("bk3", 8)}</defs>`;
+  for (let i = 0; i < 34; i++) {
+    const rad = 6 + Math.pow(r(), 1.5) * 34;
+    const f = rad < 14 ? "bk1" : rad < 26 ? "bk2" : "bk3";
+    const c = r() < 0.6 ? p.accent2 : r() < 0.5 ? p.accent : "white";
+    s += `<circle cx="${n0(r() * 300)}" cy="${n0(r() * 420)}" r="${n0(rad)}" fill="${c}" fill-opacity="${n0(0.12 + r() * 0.3)}" stroke="${c}" stroke-opacity="0.35" stroke-width="1.2" filter="url(#${f})"/>`;
+  }
+  return s;
+}
+
+function brushStrokes(p: Palette): string {
+  const strokes = [
+    { d: "M-40 330 C 60 250, 180 300, 340 170", w: 70, c: p.accent2, o: 0.75 },
+    { d: "M-30 140 C 90 100, 200 160, 330 60", w: 45, c: p.accent, o: 0.55 },
+    { d: "M20 430 C 120 380, 220 400, 330 330", w: 30, c: "white", o: 0.3 },
+  ];
+  return (
+    // Fine streaky noise frays the stroke edges like dry bristles without breaking the stroke up.
+    `<defs><filter id="br" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="3" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter></defs>` +
+    `<g filter="url(#br)" fill="none" stroke-linecap="round">` +
+    strokes.map((k) => `<path d="${k.d}" stroke="${k.c}" stroke-width="${k.w}" stroke-opacity="${k.o}"/>`).join("") +
+    `</g>`
+  );
+}
+
+function smudges(p: Palette): string {
+  return (
+    `<defs><filter id="sm" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="2" seed="8" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="60" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="7"/></filter></defs>` +
+    `<g filter="url(#sm)" fill="none" stroke-linecap="round">` +
+    `<path d="M-20 90 Q150 40 320 120" stroke="${p.accent2}" stroke-width="55" stroke-opacity="0.6"/>` +
+    `<path d="M-20 250 Q140 300 320 220" stroke="${p.accent}" stroke-width="40" stroke-opacity="0.45"/>` +
+    `<path d="M-20 380 Q160 330 320 400" stroke="${p.accent2}" stroke-width="60" stroke-opacity="0.5"/></g>`
+  );
+}
+
+function diagonalStripes(p: Palette): string {
+  let s = `<defs><linearGradient id="dsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white" stop-opacity="0.25"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient></defs><g transform="rotate(-28 150 210)">`;
+  const widths = [26, 8, 40, 6, 18, 30, 6, 22, 10, 36, 8, 20];
+  let x = -160;
+  widths.forEach((w, i) => {
+    if (i % 2 === 0) s += `<rect x="${x}" y="-200" width="${w}" height="820" fill="${i % 4 === 0 ? p.accent2 : p.accent}" fill-opacity="${i % 4 === 0 ? 0.32 : 0.22}"/>`;
+    x += w + 14;
+  });
+  return s + `</g><rect width="300" height="420" fill="url(#dsg)"/>`;
+}
+
+function sash(p: Palette): string {
+  return (
+    `<defs><linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.35"/><stop offset="0.5" stop-color="${p.accent2}" stop-opacity="0.75"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0.35"/></linearGradient>${blur("shb", 6)}</defs>` +
+    `<g transform="rotate(-40 150 210)">` +
+    `<rect x="85" y="-200" width="130" height="820" fill="black" opacity="0.35" filter="url(#shb)"/>` +
+    `<rect x="90" y="-200" width="120" height="820" fill="url(#sh)"/>` +
+    `<rect x="78" y="-200" width="4" height="820" fill="${p.accent2}" opacity="0.8"/>` +
+    `<rect x="218" y="-200" width="4" height="820" fill="${p.accent2}" opacity="0.8"/>` +
+    `<rect x="64" y="-200" width="1.5" height="820" fill="${p.accent}" opacity="0.6"/>` +
+    `<rect x="234" y="-200" width="1.5" height="820" fill="${p.accent}" opacity="0.6"/></g>`
+  );
+}
+
+function chevrons(p: Palette): string {
+  let s = `<defs>${GLOW_FILTER("cv", 3)}</defs><g filter="url(#cv)" fill="none" stroke-linejoin="miter">`;
+  for (let i = 0; i < 9; i++) {
+    const y = 430 - i * 52;
+    const o = 0.75 - i * 0.07;
+    s += `<polyline points="-30,${y + 80} 150,${y - 30} 330,${y + 80}" stroke="${i % 2 ? p.accent : p.accent2}" stroke-width="${i % 3 === 0 ? 14 : 5}" stroke-opacity="${n0(o)}"/>`;
+  }
+  return s + "</g>";
+}
+
+function rings(p: Palette): string {
+  let s = `<defs><radialGradient id="rg0" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.55"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient>${GLOW_FILTER("rgl", 2)}</defs><rect width="300" height="420" fill="url(#rg0)"/><g filter="url(#rgl)" fill="none">`;
+  for (let i = 0; i < 14; i++) {
+    const rad = 40 + i * 24 + (i % 3) * 4;
+    s += `<circle cx="150" cy="190" r="${rad}" stroke="${i % 2 ? p.accent : p.accent2}" stroke-width="${i % 4 === 0 ? 4 : 1.5}" stroke-opacity="${n0(0.7 - i * 0.04)}"/>`;
+  }
+  return s + "</g>";
+}
+
+function spotlight(p: Palette): string {
+  const r = rng(13);
+  let dust = "";
+  for (let i = 0; i < 60; i++) {
+    const y = 20 + r() * 380;
+    const spread = 30 + (y / 420) * 140;
+    dust += `<circle cx="${n0(150 + (r() - 0.5) * spread * 2)}" cy="${n0(y)}" r="${n0(0.5 + r() * 1.3)}" fill="white" fill-opacity="${n0(0.2 + r() * 0.5)}"/>`;
+  }
+  return (
+    `<defs><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white" stop-opacity="0.9"/><stop offset="0.5" stop-color="${p.accent2}" stop-opacity="0.45"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0.08"/></linearGradient>` +
+    `<radialGradient id="vig" cx="0.5" cy="0.4" r="0.75"><stop offset="0.45" stop-color="black" stop-opacity="0"/><stop offset="1" stop-color="black" stop-opacity="0.7"/></radialGradient>${blur("cb", 10)}</defs>` +
+    `<polygon points="125,-10 175,-10 330,430 -30,430" fill="url(#cone)" filter="url(#cb)"/>` +
+    `<ellipse cx="150" cy="395" rx="150" ry="28" fill="${p.accent2}" opacity="0.4" filter="url(#cb)"/>` +
+    dust +
+    `<rect width="300" height="420" fill="url(#vig)"/>`
+  );
+}
+
+function sunburst(p: Palette): string {
+  let s = `<defs><radialGradient id="sbr" cx="150" cy="190" r="380" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.7"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient></defs>`;
+  const n = 28;
+  for (let k = 0; k < n; k += 2) {
+    const a1 = (k / n) * Math.PI * 2;
+    const a2 = ((k + 1) / n) * Math.PI * 2;
+    s += `<polygon points="150,190 ${n0(150 + Math.cos(a1) * 520)},${n0(190 + Math.sin(a1) * 520)} ${n0(150 + Math.cos(a2) * 520)},${n0(190 + Math.sin(a2) * 520)}" fill="url(#sbr)"/>`;
+  }
+  return s + `<circle cx="150" cy="190" r="70" fill="${p.accent2}" opacity="0.35" filter="url(#sbg)"/><defs>${blur("sbg", 25)}</defs>`;
+}
+
+function glitch(p: Palette): string {
+  const r = rng(99);
+  let s = "";
+  for (let i = 0; i < 26; i++) {
+    const y = r() * 420;
+    const h = 2 + Math.pow(r(), 2) * 26;
+    const x = (r() - 0.5) * 120;
+    const c = [p.accent2, p.accent, "oklch(0.7 0.25 25)", "oklch(0.85 0.15 195)"][Math.floor(r() * 4)];
+    s += `<rect x="${n0(x)}" y="${n0(y)}" width="${n0(150 + r() * 250)}" height="${n0(h)}" fill="${c}" fill-opacity="${n0(0.15 + r() * 0.35)}"/>`;
+  }
+  // RGB-split edges and scan lines
+  s += `<rect x="0" y="0" width="300" height="420" fill="url(#scan)"/>`;
+  return (
+    `<defs><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.2" fill="black" fill-opacity="0.18"/></pattern></defs>` +
+    s +
+    `<rect x="-4" y="0" width="300" height="420" fill="none" stroke="oklch(0.7 0.25 25)" stroke-opacity="0.5" stroke-width="3"/>` +
+    `<rect x="4" y="0" width="300" height="420" fill="none" stroke="oklch(0.85 0.15 195)" stroke-opacity="0.5" stroke-width="3"/>`
+  );
+}
+
+function silkWaves(p: Palette): string {
+  let s = `<defs>${blur("wv", 0.8)}</defs><g fill="none" filter="url(#wv)">`;
+  for (let i = 0; i < 22; i++) {
+    const y = 60 + i * 16;
+    const a = 30 + (i % 5) * 9;
+    s += `<path d="M-20 ${y} C 70 ${y - a}, 160 ${y + a}, 320 ${y - a * 0.6}" stroke="${i % 3 === 0 ? p.accent : p.accent2}" stroke-width="${i % 4 === 0 ? 5 : 1.4}" stroke-opacity="${n0(0.18 + (i % 4) * 0.12)}"/>`;
+  }
+  return s + "</g>";
+}
+
+function synthGrid(p: Palette): string {
+  const hy = 265;
+  let grid = "";
+  for (let k = -12; k <= 12; k++) grid += `<line x1="150" y1="${hy}" x2="${150 + k * 55}" y2="430" />`;
+  for (let i = 1; i <= 9; i++) {
+    const y = hy + Math.pow(i / 9, 2) * (430 - hy);
+    grid += `<line x1="-10" y1="${n0(y)}" x2="310" y2="${n0(y)}" />`;
+  }
+  return (
+    `<defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.9 0.16 90)"/><stop offset="1" stop-color="${p.accent2}"/></linearGradient>` +
+    `<mask id="sunm"><rect width="300" height="420" fill="white"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="0" y="${215 + i * 11}" width="300" height="${2 + i * 1.5}" fill="black"/>`).join("")}</mask>${GLOW_FILTER("sgl", 3)}</defs>` +
+    `<circle cx="150" cy="200" r="95" fill="url(#sun)" opacity="0.85" mask="url(#sunm)"/>` +
+    `<rect x="0" y="${hy}" width="300" height="${420 - hy}" fill="black" opacity="0.35"/>` +
+    `<g stroke="${p.accent2}" stroke-width="1.4" stroke-opacity="0.8" filter="url(#sgl)">${grid}</g>`
+  );
+}
+
+function topoLines(p: Palette): string {
+  // Banded noise: a long discrete alpha table with sparse 1s keeps only thin slices of the
+  // noise range — they follow its iso-lines like contour lines on a map.
+  const table = Array.from({ length: 66 }, (_, i) => (i % 6 === 0 ? 1 : 0)).join(" ");
+  return (
+    `<filter id="tp" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><feTurbulence type="fractalNoise" baseFrequency="0.0045" numOctaves="1" seed="5" result="t"/>` +
+    `<feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 -0.4" result="a"/>` +
+    `<feComponentTransfer in="a" result="b0"><feFuncA type="discrete" tableValues="${table}"/></feComponentTransfer>` +
+    `<feGaussianBlur in="b0" stdDeviation="0.6" result="b"/>` +
+    `<feFlood flood-color="${p.accent2}" flood-opacity="0.75"/><feComposite in2="b" operator="in"/></filter>` +
+    `<rect width="300" height="420" fill="white" filter="url(#tp)"/>`
+  );
+}
+
+function prismBeam(p: Palette): string {
+  const colors = ["#ff4d6d", "#ff9f1c", "#ffe14d", "#4dff88", "#4dc3ff", "#9d6bff"];
+  let fan = "";
+  colors.forEach((c, i) => {
+    const y1 = 170 + i * 5;
+    const y2a = 90 + i * 50;
+    fan += `<polygon points="150,${y1} 150,${y1 + 5} 320,${y2a + 50} 320,${y2a}" fill="${c}" opacity="0.55"/>`;
+  });
+  return (
+    `<defs>${blur("pb", 3)}${blur("pw", 6)}</defs>` +
+    `<polygon points="-20,150 -20,175 150,175 150,170" fill="white" opacity="0.8" filter="url(#pw)"/>` +
+    `<g filter="url(#pb)">${fan}</g>` +
+    `<polygon points="120,120 185,230 55,230" fill="white" fill-opacity="0.12" stroke="white" stroke-opacity="0.6" stroke-width="1.5"/>` +
+    `<rect width="300" height="420" fill="${p.accent2}" opacity="0.08"/>`
+  );
+}
+
+function brokenGlass(p: Palette): string {
+  const r = rng(61);
+  const cx = 205;
+  const cy = 130;
+  let s = `<defs>${GLOW_FILTER("gls", 1)}</defs><g filter="url(#gls)" fill="none" stroke="white" stroke-linejoin="round">`;
+  const spokes: [number, number][][] = [];
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2 + r() * 0.3;
+    const pts: [number, number][] = [[cx, cy]];
+    let d = 0;
+    while (d < 420) {
+      d += 25 + r() * 45;
+      const aa = a + (r() - 0.5) * 0.25;
+      pts.push([cx + Math.cos(aa) * d, cy + Math.sin(aa) * d]);
+    }
+    spokes.push(pts);
+    s += `<polyline points="${pts.map(([x, y]) => `${n0(x)},${n0(y)}`).join(" ")}" stroke-width="${n0(0.8 + r() * 1.2)}" stroke-opacity="0.7"/>`;
+  }
+  // concentric cracks joining neighbouring spokes
+  for (let ring = 1; ring < 5; ring++) {
+    for (let k = 0; k < spokes.length; k++) {
+      const a = spokes[k][ring];
+      const b = spokes[(k + 1) % spokes.length][ring];
+      if (a && b && r() < 0.7) s += `<line x1="${n0(a[0])}" y1="${n0(a[1])}" x2="${n0(b[0])}" y2="${n0(b[1])}" stroke-width="0.7" stroke-opacity="0.5"/>`;
+    }
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="60" fill="${p.accent2}" opacity="0.35" filter="url(#glb)"/><defs>${blur("glb", 20)}</defs>` + s + "</g>";
+}
+
+function pitchLines(p: Palette): string {
+  // Pitch seen from the stands: mown stripes and lines in perspective.
+  let stripes = "";
+  for (let i = 0; i < 8; i++) {
+    const y1 = 150 + Math.pow(i / 8, 1.4) * 280;
+    const y2 = 150 + Math.pow((i + 1) / 8, 1.4) * 280;
+    if (i % 2 === 0) stripes += `<rect x="-10" y="${n0(y1)}" width="320" height="${n0(y2 - y1)}" fill="white" fill-opacity="0.06"/>`;
+  }
+  return (
+    `<defs><radialGradient id="pl" cx="0.5" cy="0" r="0.8"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.55"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient></defs>` +
+    `<rect width="300" height="420" fill="url(#pl)"/>` +
+    stripes +
+    `<g fill="none" stroke="${p.text}" stroke-opacity="0.5" stroke-width="2">` +
+    `<polygon points="70,150 230,150 340,430 -40,430"/>` +
+    `<line x1="20" y1="300" x2="280" y2="300"/>` +
+    `<ellipse cx="150" cy="300" rx="72" ry="30"/>` +
+    `<polygon points="115,150 185,150 192,178 108,178"/></g>` +
+    `<circle cx="150" cy="300" r="3" fill="${p.text}" fill-opacity="0.7"/>`
+  );
+}
+
+function goalNet(p: Palette): string {
+  return (
+    `<defs><pattern id="net" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45 150 210)">` +
+    `<path d="M0 11 Q11 14 22 11 M11 0 Q14 11 11 22" fill="none" stroke="${p.text}" stroke-width="1.3" stroke-opacity="0.4"/></pattern>` +
+    `<radialGradient id="ng" cx="0.5" cy="0.15" r="0.9"><stop offset="0" stop-color="${p.accent2}" stop-opacity="0.6"/><stop offset="1" stop-color="${p.accent2}" stop-opacity="0"/></radialGradient>` +
+    `<linearGradient id="nfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0.25"/></linearGradient><mask id="nm"><rect width="300" height="420" fill="url(#nfade)"/></mask></defs>` +
+    `<rect width="300" height="420" fill="url(#ng)"/>` +
+    `<rect width="300" height="420" fill="url(#net)" mask="url(#nm)"/>` +
+    `<rect x="0" y="0" width="300" height="14" fill="${p.text}" fill-opacity="0.3"/>`
+  );
+}
 
 // ─── Aura, photo filter, name style ───────────────────────────────────────────
 

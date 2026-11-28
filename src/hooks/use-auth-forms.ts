@@ -21,10 +21,19 @@ import { getFirebaseErrorMessage } from "@/lib/utils";
 import { serverTimestamp, type Timestamp } from "firebase/firestore";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { consentError, type AgeChoice } from "@/components/legal/ConsentFields";
+import type { SelfRole } from "@/types";
 
 function useLocale() {
   const params = useParams();
   return (params?.locale as string) ?? "cs";
+}
+
+/** Where to go after signing in: the page that asked for it (?next=, same app only) or the dashboard. */
+export function afterSignIn(locale: string): string {
+  const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+  return next && next.startsWith(`/${locale}/`) && !next.startsWith("//") && !next.includes("://")
+    ? next
+    : `/${locale}/dashboard`;
 }
 
 // ─── Login ────────────────────────────────────────────────────────────────────
@@ -52,7 +61,7 @@ export function useLoginForm() {
       const cred = await signInWithEmailAndPassword(auth, values.email, values.password);
       const userDoc = await getUserDoc(cred.user.uid);
       setUser(userDoc);
-      router.push(`/${locale}/dashboard`);
+      router.push(afterSignIn(locale));
     } catch (err: unknown) {
       toast.error(getFirebaseErrorMessage((err as { code?: string }).code ?? ""));
     } finally {
@@ -75,7 +84,7 @@ export function useLoginForm() {
         });
       }
       setUser(userDoc);
-      router.push(`/${locale}/dashboard`);
+      router.push(afterSignIn(locale));
     } catch (err: unknown) {
       toast.error(getFirebaseErrorMessage((err as { code?: string }).code ?? ""));
     } finally {
@@ -114,11 +123,14 @@ export function useRegisterForm() {
   const [age, setAge] = useState<AgeChoice | null>(null);
   const [terms, setTerms] = useState(false);
   const [consentErr, setConsentErr] = useState<string | null>(null);
+  const [role, setRole] = useState<SelfRole | null>(null);
+  const [roleErr, setRoleErr] = useState<string | null>(null);
 
   const onSubmit = async (values: RegisterValues) => {
     const err = consentError(age, terms);
     setConsentErr(err);
-    if (err || !age || age === "under15") return;
+    setRoleErr(role ? null : "Vyberte, jak budete aplikaci používat.");
+    if (err || !role || !age || age === "under15") return;
     setLoading(true);
     try {
       const cred = await createUserWithEmailAndPassword(auth, values.email, values.password);
@@ -126,6 +138,7 @@ export function useRegisterForm() {
       const userDoc = await createUserDoc(cred.user.uid, {
         email: values.email,
         displayName: values.displayName,
+        role,
         consents: {
           termsVersion: LEGAL_VERSION,
           termsAcceptedAt: serverTimestamp() as Timestamp,
@@ -134,7 +147,7 @@ export function useRegisterForm() {
       });
       // Set user immediately before redirect to avoid AppShell auth flicker
       setUser(userDoc);
-      router.push(`/${locale}/dashboard`);
+      router.push(afterSignIn(locale));
     } catch (err: unknown) {
       toast.error(getFirebaseErrorMessage((err as { code?: string }).code ?? ""));
     } finally {
@@ -146,6 +159,14 @@ export function useRegisterForm() {
     form,
     onSubmit,
     loading,
+    role: {
+      value: role,
+      error: roleErr ?? undefined,
+      onChange: (r: SelfRole) => {
+        setRole(r);
+        setRoleErr(null);
+      },
+    },
     consent: {
       age,
       terms,
